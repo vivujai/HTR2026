@@ -30,6 +30,19 @@
         </div>
       </div>
       <div id="modes" class="modes"></div>
+
+      <div class="scan">
+        <button type="button" id="scan-start">📷 Scan pass or receipt</button>
+        <label class="upload">or upload a photo <input type="file" id="scan-file" accept="image/*"></label>
+        <video id="scan-video" autoplay playsinline muted hidden></video>
+        <button type="button" id="scan-capture" hidden>Capture</button>
+        <div id="scan-confirm" hidden>
+          <p id="scan-found"></p>
+          <button type="button" id="scan-ok">Confirm and log</button>
+          <button type="button" id="scan-cancel">Cancel</button>
+        </div>
+        <p class="hint">The photo is read once and never saved.</p>
+      </div>
       <p id="log-result" class="result" role="status"></p>
     </section>
 

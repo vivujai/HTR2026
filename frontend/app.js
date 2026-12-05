@@ -57,13 +57,13 @@ function setupLogging() {
   }
 }
 
-async function logAction(action) {
+async function logAction(action, day = null) {
   const result = document.getElementById("log-result");
   const km = MODES[action].trip ? Number(document.getElementById("km").value) : 0;
   try {
     const data = await api("/api/log", {
       method: "POST",
-      body: JSON.stringify({ user_id: userId, action, km }),
+      body: JSON.stringify({ user_id: userId, action, km, day }),
     });
     const what = MODES[action].trip ? `${MODES[action].label}, ${km} km` : MODES[action].label;
     result.className = "result";
@@ -76,6 +76,77 @@ async function logAction(action) {
     result.className = "result error";
     result.textContent = err.message;
   }
+}
+
+// ----- webcam scan -----
+
+let scanned = null; // parsed receipt waiting for the user to confirm
+
+function setupScan() {
+  const video = document.getElementById("scan-video");
+  const capture = document.getElementById("scan-capture");
+  const confirmBox = document.getElementById("scan-confirm");
+  const result = document.getElementById("log-result");
+
+  function stopCamera() {
+    if (video.srcObject) video.srcObject.getTracks().forEach((t) => t.stop());
+    video.srcObject = null;
+    video.hidden = capture.hidden = true;
+  }
+
+  async function sendPhoto(blob) {
+    const form = new FormData();
+    form.append("image", blob, "scan.jpg");
+    result.className = "result";
+    result.textContent = "Reading…";
+    const res = await fetch("/api/scan", { method: "POST", body: form });
+    const data = await res.json();
+    if (!res.ok) {
+      result.className = "result error";
+      result.textContent = data.error;
+      return;
+    }
+    scanned = data;
+    const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD
+    if (!scanned.date || scanned.date > today) scanned.date = today;
+    const m = MODES[data.action];
+    const km = m.trip ? `, ${document.getElementById("km").value} km (distance above)` : "";
+    const amount = data.amount ? `, $${data.amount.toFixed(2)}` : "";
+    document.getElementById("scan-found").textContent =
+      `Found: ${m.emoji} ${m.label} on ${scanned.date}${amount}${km}. Is that right?`;
+    result.textContent = "";
+    confirmBox.hidden = false;
+  }
+
+  document.getElementById("scan-start").onclick = async () => {
+    try {
+      video.srcObject = await navigator.mediaDevices.getUserMedia({ video: true });
+      video.hidden = capture.hidden = false;
+    } catch (err) {
+      result.className = "result error";
+      result.textContent = "Camera not available: upload a photo instead.";
+    }
+  };
+
+  capture.onclick = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0);
+    stopCamera();
+    canvas.toBlob(sendPhoto, "image/jpeg", 0.95);
+  };
+
+  document.getElementById("scan-file").onchange = (e) => {
+    if (e.target.files[0]) sendPhoto(e.target.files[0]);
+    e.target.value = "";
+  };
+
+  document.getElementById("scan-ok").onclick = () => {
+    logAction(scanned.action, scanned.date);
+    confirmBox.hidden = true;
+  };
+  document.getElementById("scan-cancel").onclick = () => (confirmBox.hidden = true);
 }
 
 // ----- dashboard -----
@@ -198,6 +269,7 @@ async function refresh() {
 async function start() {
   await loadUsers();
   setupLogging();
+  setupScan();
   try {
     await setupMap();
   } catch (err) {

@@ -55,3 +55,16 @@ def test_seed_runs(tmp_path, monkeypatch):
     c = canopy.app.test_client()
     assert len(c.get("/api/users").get_json()) == 4
     assert c.get("/api/stats/1").get_json()["streak"] == 4
+
+
+def test_scan_endpoint(tmp_path):
+    import shutil
+    import pytest
+    if shutil.which("tesseract") is None:
+        pytest.skip("Tesseract not installed")
+    c = make_client(tmp_path)
+    photo = canopy.ROOT / "data" / "sample_receipts" / "presto_bus.png"
+    with open(photo, "rb") as f:
+        r = c.post("/api/scan", data={"image": (f, "receipt.png")})
+    assert r.status_code == 200 and r.get_json()["action"] == "bus"
+    assert c.post("/api/scan").status_code == 400

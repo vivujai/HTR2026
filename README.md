@@ -25,7 +25,24 @@ pip install -r requirements.txt
 
 Team rules: merge to `main` only when the app still runs, and demo from `main`.
 
-## Run the impact tests
+## Webcam scan (OpenCV + Tesseract)
+
+The scan reads a transit pass or refill receipt. It needs the free Tesseract OCR program:
+
+- Windows: install from https://github.com/UB-Mannheim/tesseract/wiki
+- Mac: `brew install tesseract`
+- Linux: `sudo apt install tesseract-ocr`
+
+Make 5 printable sample receipts in `data/sample_receipts/` (re-run on demo day so dates are today):
+
+```bash
+cd backend
+python make_sample_receipts.py
+```
+
+If the scan fails, the page says so and you log the action by hand. Photos are never saved.
+
+## Run the tests
 
 ```bash
 cd backend

@@ -185,6 +185,23 @@ def log_action():
     return jsonify(kg_avoided=kg, stats=user_stats(user_id)), 201
 
 
+@app.post("/api/scan")
+def scan_receipt():
+    """Read a photo of a transit pass or refill receipt. The photo is not saved."""
+    photo = request.files.get("image")
+    if photo is None:
+        return jsonify(error="Send a photo in the 'image' field"), 400
+    try:
+        import cv  # imported here so the rest of the app runs even without OpenCV/Tesseract
+        result = cv.scan(photo.read())
+    except Exception as err:  # OCR missing or unreadable photo: the user logs by hand instead
+        return jsonify(error=f"Scan failed: {err}"), 500
+    if result["parsed"] is None:
+        return jsonify(error="No transit or refill words found. Try again or log it by hand.",
+                       text=result["text"]), 422
+    return jsonify(result["parsed"])
+
+
 @app.get("/api/stats/<int:user_id>")
 def stats(user_id):
     s = user_stats(user_id)
