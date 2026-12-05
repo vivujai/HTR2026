@@ -1,8 +1,8 @@
 // Team: weekly quest and the XP leaderboard.
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { api } from "../api";
-import { Avatar, Card, ProgressBar } from "../components";
+import { Avatar, Card, ProgressBar, Text } from "../components";
 import { colors, styles } from "../theme";
 
 export default function TeamScreen({ userId, users, version }) {
@@ -25,7 +25,7 @@ export default function TeamScreen({ userId, users, version }) {
               <Text style={{ fontWeight: "700" }}>{quest.zone}</Text>: {quest.done} of {quest.goal} car-free actions in
               the last 7 days{quest.done >= quest.goal ? " 🎉 Quest complete!" : ""}
             </Text>
-            <ProgressBar percent={(quest.done / quest.goal) * 100} height={18} color="#3f9a4d" />
+            <ProgressBar percent={(quest.done / quest.goal) * 100} height={18} color={colors.greenMid} />
             <Text style={[styles.hint, { marginTop: 8 }]}>
               {quest.xp_behind_leader > 0
                 ? `Your zone is ${quest.xp_behind_leader.toLocaleString()} XP behind ${quest.leader} this week.`
@@ -42,7 +42,7 @@ export default function TeamScreen({ userId, users, version }) {
           ? board.users.map((u, i) => (
               <View
                 key={u.id}
-                style={[styles.listRow, u.id === userId && { backgroundColor: "#f4faf2", borderRadius: 10, paddingHorizontal: 6 }]}
+                style={[styles.listRow, u.id === userId && { backgroundColor: colors.greenPale, borderRadius: 16, paddingHorizontal: 8 }]}
               >
                 <Text style={{ width: 20, fontWeight: "700", color: colors.textSoft }}>{i + 1}</Text>
                 <Avatar user={byId[u.id] || u} size={32} />

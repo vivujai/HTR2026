@@ -2,13 +2,14 @@
 // Layout: a top bar on every page and 2 tabs at the bottom: Home and Team.
 // All data comes from the Flask server in backend/ (see src/api.js for where it looks).
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Animated, Modal, Pressable, ScrollView, View } from "react-native";
+import { useFonts } from "expo-font";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { api } from "./src/api";
-import { Avatar } from "./src/components";
+import { Avatar, Text } from "./src/components";
 import { colors, styles } from "./src/theme";
 import HomeScreen from "./src/screens/HomeScreen";
 import TeamScreen from "./src/screens/TeamScreen";
@@ -21,7 +22,7 @@ const TABS = [
 export default function App() {
   return (
     <SafeAreaProvider>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <Main />
     </SafeAreaProvider>
   );
@@ -30,6 +31,11 @@ export default function App() {
 function Main() {
   const insets = useSafeAreaInsets();
   const [ready, setReady] = useState(false); // false until the saved user is read
+  const [fontsLoaded] = useFonts({
+    Poppins_400Regular: require("./assets/fonts/Poppins_400Regular.ttf"),
+    Poppins_600SemiBold: require("./assets/fonts/Poppins_600SemiBold.ttf"),
+    Poppins_700Bold: require("./assets/fonts/Poppins_700Bold.ttf"),
+  });
   const [users, setUsers] = useState([]);
   const [userId, setUserId] = useState(1);
   const [stats, setStats] = useState(null);
@@ -105,7 +111,7 @@ function Main() {
     setPicking(false);
   }
 
-  if (!ready) {
+  if (!ready || !fontsLoaded) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
         <ActivityIndicator color={colors.green} />
@@ -122,7 +128,7 @@ function Main() {
       {/* ===== Top bar ===== */}
       <View
         style={{
-          backgroundColor: colors.green,
+          backgroundColor: colors.mint,
           paddingTop: insets.top + 10,
           paddingBottom: 10,
           paddingHorizontal: 14,
@@ -138,10 +144,10 @@ function Main() {
         >
           <Avatar user={me} border />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: "white", fontWeight: "700", fontSize: 16 }} numberOfLines={1}>
+            <Text style={{ color: colors.green, fontWeight: "700", fontSize: 17 }} numberOfLines={1}>
               {me?.name || "…"} ▾
             </Text>
-            <Text style={{ color: "white", opacity: 0.85, fontSize: 12 }}>{today} · last 7 days</Text>
+            <Text style={{ color: colors.green, opacity: 0.8, fontSize: 12 }}>{today} · last 7 days</Text>
           </View>
         </Pressable>
         <TopChip label={`🔥 ${stats?.streak ?? 0}`} />
@@ -171,7 +177,7 @@ function Main() {
           opacity: toastAnim,
           transform: [{ translateY: toastAnim.interpolate({ inputRange: [0, 1], outputRange: [30, 0] }) }],
           backgroundColor: colors.green,
-          borderRadius: 12,
+          borderRadius: 20,
           padding: 14,
         }}
       >
@@ -183,8 +189,9 @@ function Main() {
         style={{
           flexDirection: "row",
           backgroundColor: "white",
-          borderTopWidth: 1,
-          borderTopColor: "#dde6dc",
+          borderTopLeftRadius: 28,
+          borderTopRightRadius: 28,
+          paddingTop: 4,
           paddingBottom: insets.bottom,
         }}
       >
@@ -196,7 +203,7 @@ function Main() {
             accessibilityState={{ selected: tab === t.key }}
             style={{ flex: 1, alignItems: "center", paddingVertical: 8 }}
           >
-            <Text style={{ fontSize: 22 }}>{t.icon}</Text>
+            <Text style={{ fontSize: 22, opacity: tab === t.key ? 1 : 0.55 }}>{t.icon}</Text>
             <Text style={{ fontSize: 12, color: tab === t.key ? colors.green : colors.textSoft, fontWeight: tab === t.key ? "700" : "400" }}>
               {t.label}
             </Text>
@@ -207,7 +214,7 @@ function Main() {
       {/* ===== User switcher ===== */}
       <Modal visible={picking} transparent animationType="slide" onRequestClose={() => setPicking(false)}>
         <Pressable style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.3)" }} onPress={() => setPicking(false)} />
-        <View style={{ backgroundColor: "white", padding: 16, paddingBottom: insets.bottom + 16, borderTopLeftRadius: 16, borderTopRightRadius: 16 }}>
+        <View style={{ backgroundColor: "white", padding: 18, paddingBottom: insets.bottom + 18, borderTopLeftRadius: 28, borderTopRightRadius: 28 }}>
           <Text style={styles.h2}>Switch user</Text>
           {users.map((u) => (
             <Pressable key={u.id} onPress={() => switchUser(u.id)} style={styles.listRow}>
@@ -227,8 +234,8 @@ function Main() {
 
 function TopChip({ label }) {
   return (
-    <View style={{ backgroundColor: "rgba(255,255,255,0.18)", borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-      <Text style={{ color: "white", fontWeight: "700" }}>{label}</Text>
+    <View style={{ backgroundColor: "white", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
+      <Text style={{ color: colors.green, fontWeight: "700" }}>{label}</Text>
     </View>
   );
 }

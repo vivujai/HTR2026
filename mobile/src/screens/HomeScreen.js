@@ -1,8 +1,8 @@
 // Home: XP tracker, one-tap logging, badges, recent activity and the Excel download.
 import { useEffect, useState } from "react";
-import { Linking, Text, View } from "react-native";
+import { Linking, View } from "react-native";
 import { api, BASE, post } from "../api";
-import { Button, Card, Dropdown, ProgressBar } from "../components";
+import { Button, Card, Dropdown, IconBubble, ProgressBar, Text } from "../components";
 import { colors, MODES, styles } from "../theme";
 
 const ACTIVITIES = Object.entries(MODES).map(([value, m]) => ({ value, label: `${m.emoji} ${m.label}` }));
@@ -47,8 +47,8 @@ export default function HomeScreen({ userId, stats, version, reload }) {
 
       <Card title="Badges">
         {(stats?.badges || []).map((b) => (
-          <View key={b.id} style={[styles.listRow, { opacity: b.unlocked ? 1 : 0.5 }]}>
-            <Text style={{ fontSize: 22, width: 32, textAlign: "center" }}>{b.unlocked ? "🏅" : "🔒"}</Text>
+          <View key={b.id} style={styles.listRow}>
+            <IconBubble dim={!b.unlocked}>{b.unlocked ? "🏅" : "🔒"}</IconBubble>
             <View style={styles.grow}>
               <Text style={[styles.text, { fontWeight: "600" }]}>{b.name}</Text>
               <Text style={styles.small}>{b.how}</Text>
@@ -63,7 +63,7 @@ export default function HomeScreen({ userId, stats, version, reload }) {
           const m = MODES[r.action];
           return (
             <View key={i} style={styles.listRow}>
-              <Text style={{ fontSize: 22, width: 32, textAlign: "center" }}>{m.emoji}</Text>
+              <IconBubble>{m.emoji}</IconBubble>
               <View style={styles.grow}>
                 <Text style={styles.text}>{m.trip ? `${m.label}, ${r.km} km` : m.label}</Text>
                 <Text style={styles.small}>{r.day}</Text>
@@ -110,8 +110,8 @@ function XpTracker({ stats }) {
                 height: `${(d.xp / max) * 80}%`,
                 minHeight: 2,
                 backgroundColor: colors.greenMid,
-                borderTopLeftRadius: 4,
-                borderTopRightRadius: 4,
+                borderTopLeftRadius: 8,
+                borderTopRightRadius: 8,
               }}
             />
             <Text style={{ fontSize: 10, color: colors.textSoft, marginTop: 2 }}>
@@ -127,7 +127,7 @@ function XpTracker({ stats }) {
 function Stat({ value, label }) {
   return (
     <View style={{ flex: 1, alignItems: "center" }}>
-      <Text style={{ fontSize: 26, fontWeight: "700", color: colors.green }}>{value}</Text>
+      <Text style={{ fontSize: 28, fontWeight: "700", color: colors.green }}>{value}</Text>
       <Text style={[styles.small, { textAlign: "center" }]}>{label}</Text>
     </View>
   );
