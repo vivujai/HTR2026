@@ -40,7 +40,7 @@ export const styles = StyleSheet.create({
     borderRadius: 24,
     padding: 18,
     shadowColor: "#000",
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.12,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 1 },
     elevation: 1,
