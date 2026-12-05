@@ -230,7 +230,8 @@ def update_profile(user_id):
         return jsonify(error="Name cannot be empty"), 400
     if changes.get("email") and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", changes["email"]):
         return jsonify(error="That email does not look right"), 400
-    if changes.get("avatar") and not changes["avatar"].startswith("data:image/"):
+    if changes.get("avatar") and not re.fullmatch(r"data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+",
+                                                  changes["avatar"]):
         return jsonify(error="Picture must be an image"), 400
     if "zone" in data:
         if data["zone"] not in ZONES:
@@ -394,4 +395,10 @@ with app.app_context():
     init_db()
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    import sys
+    if "--phone" in sys.argv:
+        # Open to phones on the same Wi-Fi. Debug mode stays off: its debugger must never be reachable
+        # from other devices.
+        app.run(host="0.0.0.0", port=5000)
+    else:
+        app.run(debug=True)

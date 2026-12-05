@@ -1,4 +1,5 @@
-// CanopyQuest frontend: talks to the Flask API on the same server.
+// CanopyQuest mobile app: talks to the Flask API on the same server.
+// Pages: Home, Map, Team, Profile (bottom tabs), plus a top bar on every page.
 
 const MODES = {
   bus:      { label: "Bus",        emoji: "🚌", trip: true },
@@ -11,6 +12,24 @@ const MODES = {
 };
 
 let userId = Number(localStorage.getItem("userId")) || 1;
+let users = []; // public user list: id, name, zone, status, avatar
+
+// Names and statuses are typed by users, so escape them before putting them in HTML.
+function esc(text) {
+  return String(text ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+// A round avatar: the user's picture, or the first letter of their name.
+function setAvatar(el, user) {
+  el.style.backgroundImage = user.avatar ? `url("${user.avatar}")` : "";
+  el.textContent = user.avatar ? "" : (user.name || "?")[0].toUpperCase();
+}
+function avatarHtml(user) {
+  return user.avatar
+    ? `<span class="avatar tiny" style="background-image:url('${esc(user.avatar)}')"></span>`
+    : `<span class="avatar tiny">${esc((user.name || "?")[0].toUpperCase())}</span>`;
+}
 
 async function api(path, options = {}) {
   const res = await fetch(path, {
@@ -25,10 +44,10 @@ async function api(path, options = {}) {
 // ----- user picker -----
 
 async function loadUsers() {
-  const users = await api("/api/users");
+  users = await api("/api/users");
   const select = document.getElementById("user-select");
   select.innerHTML = users
-    .map((u) => `<option value="${u.id}">${u.name} (${u.zone})</option>`)
+    .map((u) => `<option value="${u.id}">${esc(u.name)} (${esc(u.zone)})</option>`)
     .join("");
   if (!users.some((u) => u.id === userId)) userId = users[0].id;
   select.value = userId;
@@ -38,6 +57,31 @@ async function loadUsers() {
     localStorage.setItem("userId", userId);
     refresh();
   };
+  const me = users.find((u) => u.id === userId);
+  document.getElementById("top-name").textContent = me.name;
+  setAvatar(document.getElementById("top-avatar"), me);
+}
+
+// ----- tabs -----
+
+const TABS = ["home", "map", "team", "profile"];
+
+function showTab() {
+  const tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "home";
+  document.querySelectorAll(".page").forEach((p) => (p.hidden = p.dataset.page !== tab));
+  document.querySelectorAll(".tabbar a").forEach((a) => a.classList.toggle("active", a.dataset.tab === tab));
+  window.scrollTo(0, 0);
+  if (tab === "map") {
+    // The map and 3D view were sized while hidden: let them measure again now they show.
+    setTimeout(() => {
+      if (map) {
+        map.invalidateSize();
+        if (!mapFitted && zoneShapes) map.fitBounds(L.geoJSON(zoneShapes).getBounds()); // first look: frame Oakville
+        mapFitted = true;
+      }
+      window.dispatchEvent(new Event("resize"));
+    }, 0);
+  }
 }
 
 // ----- logging screen -----
@@ -178,6 +222,9 @@ async function loadDashboard() {
   document.getElementById("stat-kg").textContent = s.kg_avoided.toFixed(2);
   document.getElementById("stat-streak").textContent = s.streak;
   document.getElementById("stat-level").textContent = s.level;
+  document.getElementById("top-streak").textContent = s.streak;
+  document.getElementById("top-level").textContent = s.level;
+  showSummary(s);
 
   const levelStart = s.next_level_kg - 5; // one level per 5 kg (LEVEL_KG in app.py)
   const progress = ((s.kg_avoided - levelStart) / 5) * 100;
@@ -203,6 +250,7 @@ async function loadDashboard() {
 // ----- zone map -----
 
 let map, zoneLayer, zoneShapes;
+let mapFitted = false; // the map can only frame Oakville once its tab is visible
 let myZone = null;
 let selectedZone = null; // zone shown in the zone card (defaults to your zone)
 let zoneStats = {};
@@ -311,11 +359,161 @@ async function loadWhatIf() {
     `${w.after_kg.toFixed(1)} kg (+${w.extra_kg.toFixed(1)})`;
 }
 
+// ----- recent activity (Home) -----
+
+async function loadRecent() {
+  const rows = await api(`/api/actions/${userId}`);
+  document.getElementById("recent").innerHTML = rows.length
+    ? rows.map((r) => {
+        const m = MODES[r.action];
+        const what = m.trip ? `${m.label}, ${r.km} km` : m.label;
+        return `<li><span class="emoji">${m.emoji}</span>
+          <span class="grow">${what}<small>${r.day}</small></span>
+          <span class="num">${r.kg_avoided.toFixed(2)} kg</span></li>`;
+      }).join("")
+    : `<li class="empty">Nothing logged yet. Tap a mode above.</li>`;
+}
+
+// ----- leaderboard (Team) -----
+
+let board = "zones";
+
+async function loadLeaderboard() {
+  const data = await api("/api/leaderboard");
+  const list = document.getElementById("leaderboard");
+  if (board === "zones") {
+    list.innerHTML = data.zones.map((z) => `
+      <li class="${z.zone === myZone ? "me" : ""}">
+        <span class="grow">${esc(z.zone)}<small>Green Index ${z.green_index}</small></span>
+        <span class="num">${z.kg_week.toFixed(1)} kg</span></li>`).join("");
+  } else {
+    const byId = Object.fromEntries(users.map((u) => [u.id, u]));
+    list.innerHTML = data.users.map((u) => `
+      <li class="${u.id === userId ? "me" : ""}">${avatarHtml(byId[u.id] || u)}
+        <span class="grow">${esc(u.name)}<small>${esc(u.zone)}</small></span>
+        <span class="num">${u.kg_week.toFixed(1)} kg</span></li>`).join("");
+  }
+}
+
+function setupLeaderboard() {
+  document.querySelectorAll("[data-board]").forEach((btn) => {
+    btn.onclick = () => {
+      board = btn.dataset.board;
+      document.querySelectorAll("[data-board]").forEach((b) => b.classList.toggle("active", b === btn));
+      loadLeaderboard();
+    };
+  });
+}
+
+// ----- profile -----
+
+function showSummary(s) {
+  document.getElementById("profile-summary").innerHTML =
+    `Level <b>${s.level}</b> · <b>${s.streak}</b>-day car-free streak · ` +
+    `<b>${s.kg_avoided.toFixed(2)} kg</b> CO2e avoided (estimated) over <b>${s.actions}</b> actions.`;
+}
+
+async function loadProfile() {
+  const p = await api(`/api/profile/${userId}`);
+  setAvatar(document.getElementById("profile-avatar"), p);
+  document.getElementById("profile-name").textContent = p.name;
+  document.getElementById("profile-status").textContent = p.status;
+  document.getElementById("profile-zone").textContent = p.zone;
+  const form = document.getElementById("profile-form");
+  for (const field of ["name", "zone", "status", "email", "phone"]) form.elements[field].value = p[field];
+}
+
+async function saveProfile(changes) {
+  const result = document.getElementById("profile-result");
+  try {
+    await api(`/api/profile/${userId}`, { method: "PUT", body: JSON.stringify(changes) });
+    result.className = "result";
+    result.textContent = "Saved.";
+    await loadUsers(); // name, zone or picture may have changed
+    refresh();
+  } catch (err) {
+    result.className = "result error";
+    result.textContent = err.message;
+  }
+}
+
+// Shrink a photo to a 128 px square JPEG so it fits in the database.
+function shrinkPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 128;
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = size;
+      const side = Math.min(img.width, img.height); // crop the centre square
+      canvas.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+      URL.revokeObjectURL(img.src);
+      resolve(canvas.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => reject(new Error("Could not read that picture"));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+async function setupProfile() {
+  const { zones } = await api("/api/meta");
+  const form = document.getElementById("profile-form");
+  form.elements.zone.innerHTML = zones.map((z) => `<option>${esc(z)}</option>`).join("");
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const changes = {};
+    for (const field of ["name", "zone", "status", "email", "phone"]) changes[field] = form.elements[field].value;
+    saveProfile(changes);
+  };
+  document.getElementById("avatar-file").onchange = async (e) => {
+    if (!e.target.files[0]) return;
+    try {
+      saveProfile({ avatar: await shrinkPhoto(e.target.files[0]) });
+    } catch (err) {
+      document.getElementById("profile-result").textContent = err.message;
+    }
+    e.target.value = "";
+  };
+  document.getElementById("friend-add").onclick = async () => {
+    const friendId = Number(document.getElementById("friend-add-select").value);
+    if (!friendId) return;
+    await api(`/api/friends/${userId}`, { method: "POST", body: JSON.stringify({ friend_id: friendId }) });
+    loadFriends();
+  };
+}
+
+async function loadFriends() {
+  const friends = await api(`/api/friends/${userId}`);
+  const list = document.getElementById("friends");
+  list.innerHTML = friends.length
+    ? friends.map((f) => `<li>${avatarHtml(f)}
+        <span class="grow">${esc(f.name)}<small>${esc(f.status || f.zone)}</small></span>
+        <span class="num">🔥${f.streak} ⭐${f.level}</span>
+        <button type="button" data-remove="${f.id}" aria-label="Remove ${esc(f.name)}">Remove</button></li>`).join("")
+    : `<li class="empty">No friends yet. Add someone below.</li>`;
+  list.querySelectorAll("[data-remove]").forEach((btn) => {
+    btn.onclick = async () => {
+      await api(`/api/friends/${userId}/${btn.dataset.remove}`, { method: "DELETE" });
+      loadFriends();
+    };
+  });
+  const friendIds = new Set(friends.map((f) => f.id));
+  const others = users.filter((u) => u.id !== userId && !friendIds.has(u.id));
+  document.getElementById("friend-add-select").innerHTML = others.length
+    ? others.map((u) => `<option value="${u.id}">${esc(u.name)}</option>`).join("")
+    : `<option value="">Everyone is already your friend</option>`;
+}
+
 // Called on start and after every log.
 async function refresh() {
-  const users = await api("/api/users");
   myZone = (users.find((u) => u.id === userId) || users[0]).zone;
+  document.getElementById("top-date").textContent =
+    new Date().toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric" }) + " · last 7 days";
   loadDashboard();
+  loadRecent();
+  loadLeaderboard();
+  loadProfile();
+  loadFriends();
   loadChallenge();
   loadWhatIf();
   loadZones();
@@ -324,8 +522,12 @@ async function refresh() {
 
 async function start() {
   await loadUsers();
+  window.addEventListener("hashchange", showTab);
+  showTab();
   setupLogging();
   setupScan();
+  setupLeaderboard();
+  await setupProfile();
   document.getElementById("whatif-pct").oninput = loadWhatIf;
   try {
     await setupMap();

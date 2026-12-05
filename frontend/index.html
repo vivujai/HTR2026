@@ -2,99 +2,193 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f6b3b">
+  <!-- Lets the app be added to a phone's home screen and open full screen -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="CanopyQuest">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="icon" href="icons/icon-192.png">
   <title>CanopyQuest</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>CanopyQuest</h1>
-    <label>Logging as
-      <select id="user-select"></select>
+  <!-- ===== Top bar (every page) ===== -->
+  <header class="topbar">
+    <label class="who" title="Switch user">
+      <span id="top-avatar" class="avatar small"></span>
+      <span>
+        <b id="top-name"></b>
+        <small id="top-date"></small>
+      </span>
+      <select id="user-select" aria-label="Switch user"></select>
     </label>
+    <div class="top-chips">
+      <span class="chip" title="Car-free streak">🔥 <b id="top-streak">0</b></span>
+      <span class="chip" title="Level">⭐ <b id="top-level">1</b></span>
+    </div>
   </header>
 
   <main>
-    <section id="log" class="card">
-      <h2>Log a green action</h2>
-      <p class="hint">Set the distance, then tap how you got there.</p>
-      <div class="distance">
-        <label for="km">Distance (km)</label>
-        <input id="km" type="number" min="0" max="500" step="0.5" value="6">
-        <div class="chips">
-          <button type="button" data-km="1">1</button>
-          <button type="button" data-km="3">3</button>
-          <button type="button" data-km="6">6</button>
-          <button type="button" data-km="10">10</button>
+    <!-- ===== Home: dashboard and quick controls ===== -->
+    <section class="page" data-page="home">
+      <div id="dashboard" class="card">
+        <h2>Your impact</h2>
+        <div class="stats">
+          <div class="stat"><span id="stat-kg">0</span><small>kg CO2e avoided (estimated)</small></div>
+          <div class="stat"><span id="stat-streak">0</span><small>day car-free streak</small></div>
+          <div class="stat"><span id="stat-level">1</span><small>level</small></div>
+        </div>
+        <div class="level-bar"><div id="level-fill"></div></div>
+        <p id="level-text" class="hint"></p>
+        <h3>Last 7 days</h3>
+        <div id="week-chart" class="week-chart"></div>
+      </div>
+
+      <div id="log" class="card">
+        <h2>Log a green action</h2>
+        <p class="hint">Set the distance, then tap how you got there.</p>
+        <div class="distance">
+          <label for="km">Distance (km)</label>
+          <input id="km" type="number" inputmode="decimal" min="0" max="500" step="0.5" value="6">
+          <div class="chips">
+            <button type="button" data-km="1">1</button>
+            <button type="button" data-km="3">3</button>
+            <button type="button" data-km="6">6</button>
+            <button type="button" data-km="10">10</button>
+          </div>
+        </div>
+        <div id="modes" class="modes"></div>
+        <p id="log-result" class="result" role="status"></p>
+
+        <div class="scan">
+          <label class="button primary">📷 Scan pass or receipt
+            <!-- capture opens the phone's camera; on a laptop it opens a file picker -->
+            <input type="file" id="scan-file" accept="image/*" capture="environment" hidden>
+          </label>
+          <button type="button" id="scan-start">Use webcam</button>
+          <video id="scan-video" autoplay playsinline muted hidden></video>
+          <button type="button" id="scan-capture" hidden>Capture</button>
+          <div id="scan-confirm" hidden>
+            <p id="scan-found"></p>
+            <button type="button" id="scan-ok">Confirm and log</button>
+            <button type="button" id="scan-cancel">Cancel</button>
+          </div>
+          <p class="hint">The photo is read once and never saved.</p>
         </div>
       </div>
-      <div id="modes" class="modes"></div>
 
-      <div class="scan">
-        <button type="button" id="scan-start">📷 Scan pass or receipt</button>
-        <label class="upload">or upload a photo <input type="file" id="scan-file" accept="image/*"></label>
-        <video id="scan-video" autoplay playsinline muted hidden></video>
-        <button type="button" id="scan-capture" hidden>Capture</button>
-        <div id="scan-confirm" hidden>
-          <p id="scan-found"></p>
-          <button type="button" id="scan-ok">Confirm and log</button>
-          <button type="button" id="scan-cancel">Cancel</button>
-        </div>
-        <p class="hint">The photo is read once and never saved.</p>
+      <div class="card">
+        <h2>Recent activity</h2>
+        <ul id="recent" class="list"></ul>
       </div>
-      <p id="log-result" class="result" role="status"></p>
     </section>
 
-    <section id="dashboard" class="card">
-      <h2>Your impact</h2>
-      <div class="stats">
-        <div class="stat"><span id="stat-kg">0</span><small>kg CO2e avoided (estimated)</small></div>
-        <div class="stat"><span id="stat-streak">0</span><small>day car-free streak</small></div>
-        <div class="stat"><span id="stat-level">1</span><small>level</small></div>
-      </div>
-      <div class="level-bar"><div id="level-fill"></div></div>
-      <p id="level-text" class="hint"></p>
-      <h3>Badges</h3>
-      <div id="badges" class="badges"></div>
-      <h3>Last 7 days</h3>
-      <div id="week-chart" class="week-chart"></div>
-      <p><a class="download" href="/api/export.xlsx" download>⬇ Download all logs and factors (Excel)</a></p>
-    </section>
-
-    <section id="challenge" class="card wide">
-      <h2>Weekly zone challenge: car-free week</h2>
-      <p id="challenge-text"></p>
-      <div class="challenge-bar"><div id="challenge-fill"></div></div>
-      <p id="challenge-race" class="hint"></p>
-    </section>
-
-    <section id="whatif" class="card wide">
-      <h2>What if more students took the bus?</h2>
-      <label for="whatif-pct">If <b id="whatif-label">20</b>% more bus trips were taken this week:</label>
-      <input id="whatif-pct" type="range" min="0" max="100" step="5" value="20">
-      <div class="whatif-bars">
-        <div><span>Now</span><div class="whatif-track"><div id="whatif-before" class="whatif-bar now"></div></div><b id="whatif-before-kg"></b></div>
-        <div><span>What if</span><div class="whatif-track"><div id="whatif-after" class="whatif-bar"></div></div><b id="whatif-after-kg"></b></div>
-      </div>
-      <p class="hint">Estimated: repeats this week's logged bus trips through the same impact calculator. All users, last 7 days.</p>
-    </section>
-
-    <section id="zones" class="card wide">
-      <h2>Oakville zones: Green Index this week</h2>
-      <p class="hint">Green Index = kg CO2e avoided in the zone in the last 7 days, out of a 20 kg weekly target. Your zone has the thick outline. Click a zone to see its tree estimates. Zones are approximate demo areas.</p>
-      <div class="map-row">
+    <!-- ===== Map ===== -->
+    <section class="page" data-page="map" hidden>
+      <div class="card">
+        <h2>Oakville zones this week</h2>
+        <p class="hint">Colour = Green Index: kg CO2e avoided in the zone in 7 days, out of a 20 kg target. Your zone has the thick outline. Tap a zone for its tree estimates. Zones are approximate demo areas.</p>
         <div id="map"></div>
-        <div id="zone-card" class="zone-card"></div>
+      </div>
+      <div id="zone-card" class="card zone-card"></div>
+      <div class="card">
+        <h2>3D zone view</h2>
+        <p class="hint">Block height and colour = Green Index. Drag to spin, pinch or scroll to zoom. The bus and our CAD bike rack sit on your zone.</p>
+        <div id="zone3d"></div>
       </div>
     </section>
 
-    <section id="view3d" class="card wide">
-      <h2>3D zone view</h2>
-      <p class="hint">Block height and colour = Green Index this week. Drag to spin, scroll to zoom. The bus and our CAD bike rack sit on your zone.</p>
-      <div id="zone3d"></div>
+    <!-- ===== Team ===== -->
+    <section class="page" data-page="team" hidden>
+      <div id="challenge" class="card">
+        <h2>Car-free week challenge</h2>
+        <p id="challenge-text"></p>
+        <div class="challenge-bar"><div id="challenge-fill"></div></div>
+        <p id="challenge-race" class="hint"></p>
+      </div>
+
+      <div class="card">
+        <h2>Leaderboard this week</h2>
+        <div class="segmented" role="tablist">
+          <button type="button" data-board="zones" class="active">Zones</button>
+          <button type="button" data-board="users">People</button>
+        </div>
+        <ol id="leaderboard" class="list ranked"></ol>
+      </div>
+
+      <div id="whatif" class="card">
+        <h2>What if more students took the bus?</h2>
+        <label for="whatif-pct">If <b id="whatif-label">20</b>% more bus trips were taken this week:</label>
+        <input id="whatif-pct" type="range" min="0" max="100" step="5" value="20">
+        <div class="whatif-bars">
+          <div><span>Now</span><div class="whatif-track"><div id="whatif-before" class="whatif-bar now"></div></div><b id="whatif-before-kg"></b></div>
+          <div><span>What if</span><div class="whatif-track"><div id="whatif-after" class="whatif-bar"></div></div><b id="whatif-after-kg"></b></div>
+        </div>
+        <p class="hint">Estimated: repeats this week's logged bus trips through the same impact calculator. All users, last 7 days.</p>
+      </div>
+    </section>
+
+    <!-- ===== Profile ===== -->
+    <section class="page" data-page="profile" hidden>
+      <div class="card profile-head">
+        <span id="profile-avatar" class="avatar large"></span>
+        <div>
+          <h2 id="profile-name"></h2>
+          <p id="profile-status" class="status"></p>
+          <p id="profile-zone" class="hint"></p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Summary</h2>
+        <p id="profile-summary"></p>
+      </div>
+
+      <div class="card">
+        <h2>Badges</h2>
+        <div id="badges" class="badges"></div>
+      </div>
+
+      <div class="card">
+        <h2>Friends</h2>
+        <ul id="friends" class="list"></ul>
+        <div class="row">
+          <select id="friend-add-select" aria-label="Pick a friend to add"></select>
+          <button type="button" id="friend-add">Add friend</button>
+        </div>
+      </div>
+
+      <form id="profile-form" class="card">
+        <h2>Edit details</h2>
+        <label>Picture <input type="file" id="avatar-file" accept="image/*"></label>
+        <label>Name <input name="name" maxlength="40" required></label>
+        <label>Home zone <select name="zone"></select></label>
+        <label>Status <input name="status" maxlength="120" placeholder="Biking to school, heading downtown…"></label>
+        <label>Email <input name="email" type="email" maxlength="120" autocomplete="email"></label>
+        <label>Phone <input name="phone" type="tel" maxlength="30" autocomplete="tel"></label>
+        <p class="hint">Optional. Email and phone are only shown on your own profile, never to other users.</p>
+        <button type="submit" class="primary">Save</button>
+        <p id="profile-result" class="result" role="status"></p>
+      </form>
+
+      <div class="card">
+        <h2>Your data</h2>
+        <p><a class="download" href="/api/export.xlsx" download>⬇ Download all logs and factors (Excel)</a></p>
+      </div>
     </section>
   </main>
+
+  <!-- ===== Bottom tabs ===== -->
+  <nav class="tabbar">
+    <a href="#home" data-tab="home"><span>🏠</span>Home</a>
+    <a href="#map" data-tab="map"><span>🗺️</span>Map</a>
+    <a href="#team" data-tab="team"><span>👥</span>Team</a>
+    <a href="#profile" data-tab="profile"><span>👤</span>Profile</a>
+  </nav>
 
   <div id="toast" class="toast" role="status"></div>
 

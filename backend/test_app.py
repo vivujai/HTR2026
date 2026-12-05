@@ -127,6 +127,8 @@ def test_profile_keeps_email_and_phone_private(tmp_path):
     assert c.put("/api/profile/1", json={"name": ""}).status_code == 400
     assert c.put("/api/profile/1", json={"avatar": "javascript:alert(1)"}).status_code == 400
     assert c.put("/api/profile/1", json={"zone": "Mars"}).status_code == 400
+    assert c.put("/api/profile/1", json={"avatar": "data:image/png;base64,abc')\"><x>"}).status_code == 400
+    assert c.put("/api/profile/1", json={"avatar": "data:image/jpeg;base64,/9j/4AAQ"}).status_code == 200
 
 
 def test_friends_and_recent_actions(tmp_path):

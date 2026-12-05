@@ -117,13 +117,16 @@ window.update3d = async function (myZone) {
 };
 
 function animate() {
-  controls.update();
-  renderer.render(scene, camera);
+  if (box.clientWidth > 0) { // skip work while the Map tab is hidden (saves phone battery)
+    controls.update();
+    renderer.render(scene, camera);
+  }
   requestAnimationFrame(animate);
 }
 animate();
 
 window.addEventListener("resize", () => {
+  if (box.clientWidth === 0) return;
   camera.aspect = box.clientWidth / box.clientHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(box.clientWidth, box.clientHeight);

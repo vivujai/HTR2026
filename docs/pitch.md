@@ -26,14 +26,14 @@ Target: under 3 minutes in total, with the live demo taking 90 seconds. Rehearse
 
 | Time | Do this | Say this |
 |---|---|---|
-| 0:00 | Point at the map and the zone card | "This is Oakville split into 6 zones. Colour is the Green Index: CO2e avoided this week. My zone, Old Oakville, has the thick outline." |
-| 0:15 | Tap **6**, then **Bus** | "I took the bus to school, 6 km. One tap." Read the result: "0.32 kg CO2e avoided compared with driving, estimated." |
-| 0:25 | Point at the streak and the toast | "My car-free streak just hit day 5, and two badges unlocked: Car-Free Week and Transit Regular." |
-| 0:35 | Type **30** in Distance. Tap **Scan pass or receipt**, hold up the printed GO receipt, tap **Capture**, then **Confirm and log** | "Now the wow part. I hold my GO Train receipt to the webcam. OpenCV cleans the image, Tesseract reads it, and the app finds the GO Train trip. The photo is never saved." |
-| 0:55 | Point at the new badge and the level | "That's 4.1 kg avoided, and the 5 kg Club badge unlocks. All 5 badges are now unlocked." |
-| 1:05 | Point at the challenge card and the map | "My zone's car-free week bar fills up, and the zone turns greener on the map. We're still behind River Oaks this week." |
+| 0:00 | **Map** tab: point at the map and the zone card | "This is Oakville split into 6 zones. Colour is the Green Index: CO2e avoided this week. My zone, Old Oakville, has the thick outline." |
+| 0:15 | **Home** tab: tap **6**, then **Bus** | "I took the bus to school, 6 km. One tap." Read the result: "0.32 kg CO2e avoided compared with driving, estimated." |
+| 0:25 | Point at the 🔥 streak chip in the top bar and the pop-up | "My car-free streak just hit day 5, and two badges unlocked: Car-Free Week and Transit Regular." |
+| 0:35 | Type **30** in Distance. On a phone, tap **Scan pass or receipt** and take a photo of the printed GO receipt. On a laptop, tap **Use webcam**, hold it up and tap **Capture**. Then tap **Confirm and log** | "Now the wow part. I hold my GO Train receipt to the webcam. OpenCV cleans the image, Tesseract reads it, and the app finds the GO Train trip. The photo is never saved." |
+| 0:55 | **Profile** tab: point at the badges and the level | "That's 4.1 kg avoided, and the 5 kg Club badge unlocks. All 5 badges are now unlocked." |
+| 1:05 | **Team** tab: point at the challenge bar and the leaderboard | "My zone's car-free week bar fills up, and the zone turns greener on the map. We're still behind River Oaks this week." |
 | 1:15 | Drag the what-if slider to 50% | "And if 50% more students took the bus, here's how the weekly total changes, using the same calculator." |
-| 1:25 | Click a zone | "Trees are one layer: Old Oakville's canopy keeps its air about 1.4 °C cooler, estimated." |
+| 1:25 | **Map** tab: tap a zone | "Trees are one layer: Old Oakville's canopy keeps its air about 1.4 °C cooler, estimated." |
 
 If the scan fails, say "the lighting is tricky, so it falls back to a confirm screen", and tap **GO Train** by hand with 30 km.
 

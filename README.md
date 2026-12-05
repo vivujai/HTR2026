@@ -66,6 +66,18 @@ To load the demo data first (resets the database): `python seed.py`
 
 Then open http://localhost:5000. The database (`backend/canopy.db`) is created on first run with one user, "You". Delete the file to start fresh.
 
+## Use it on a phone
+
+CanopyQuest is a mobile web app: four tabs (Home, Map, Team, Profile) and a top bar, sized for phones.
+
+1. Put the laptop and the phone on the same Wi-Fi.
+2. On the laptop, run `python app.py --phone` in `backend/`.
+3. Find the laptop's IP address (Windows: `ipconfig`, Mac: System Settings > Wi-Fi > Details) and open `http://<that IP>:5000` on the phone.
+4. Add it to the home screen: Safari > Share > Add to Home Screen, or Chrome > menu > Add to Home screen. It opens full screen with the CanopyQuest icon.
+
+On the phone, **Scan pass or receipt** opens the phone's camera. The live webcam button only works on the laptop itself, because browsers only allow a live camera on `localhost` or HTTPS.
+`--phone` turns Flask's debug mode off on purpose, so its debugger is never reachable from other devices.
+
 ## API
 
 | Method | Path | What it does |
