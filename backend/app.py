@@ -1,29 +1,24 @@
-"""CanopyQuest API: Flask + SQLite.
+"""CanopyQuest API: Flask + SQLite. Also serves the app in web/ (the Expo web export).
 
 Run from the backend folder:  python app.py   then open http://localhost:5000
 """
-import csv
-import json
-import math
 import os
 import re
 import sqlite3
 from datetime import date, timedelta
 from pathlib import Path
 
-from flask import Flask, Response, g, jsonify, request, send_from_directory
+from flask import Flask, Response, g, jsonify, request
 
 import impact
-import simulate
 
 ROOT = Path(__file__).resolve().parent.parent
 DB_FILE = Path(os.environ.get("CANOPY_DB", Path(__file__).resolve().parent / "canopy.db"))  # main.py moves it on Vercel
-ZONES_FILE = ROOT / "data" / "zones.geojson"
-ZONE_SHAPES = json.loads(ZONES_FILE.read_text())["features"]
-ZONES = [f["properties"]["name"] for f in ZONE_SHAPES]
-HOME_ZONE = "Oakville"  # new users start here
-GREENNESS_FILE = ROOT / "data" / "statcan_greenness_38100149.csv"
-LEVEL_KG = 5  # game setting: one level per 5 kg CO2e avoided
+# Teams for the weekly quest. Nobody maps them any more: they are just names.
+ZONES = ["Zone 1 - Bronte", "Zone 2 - Glen Abbey", "Zone 3 - Old Oakville",
+         "Zone 4 - West Oak Trails", "Zone 5 - River Oaks", "Zone 6 - Iroquois Ridge"]
+HOME_ZONE = ZONES[2]  # new users start here
+XP_PER_LEVEL = int(impact.FACTORS["xp_per_level"])
 CHALLENGE_GOAL = 25  # game setting: car-free actions a zone needs in 7 days
 
 # Profile columns added for the mobile app. Email and phone are private: only /api/profile shows them.
@@ -37,10 +32,10 @@ BADGES = [
     ("streak_3", "On a Roll", "3-day car-free streak", lambda s: s["streak"] >= 3),
     ("streak_5", "Car-Free Week", "5-day car-free streak", lambda s: s["streak"] >= 5),
     ("transit_5", "Transit Regular", "5 bus or GO Train trips", lambda s: s["transit_trips"] >= 5),
-    ("kg_5", "5 kg Club", "Avoid 5 kg CO2e", lambda s: s["kg_avoided"] >= 5),
+    ("xp_500", "500 XP Club", "Earn 500 XP", lambda s: s["xp"] >= 500),
 ]
 
-app = Flask(__name__, static_folder=str(ROOT / "frontend"), static_url_path="")
+app = Flask(__name__, static_folder=str(ROOT / "web"), static_url_path="")
 
 
 # ---------- database ----------
@@ -73,6 +68,7 @@ def init_db():
             action TEXT NOT NULL,
             km REAL NOT NULL,
             kg_avoided REAL NOT NULL,
+            xp INTEGER NOT NULL DEFAULT 0,
             day TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS friends (
@@ -86,61 +82,20 @@ def init_db():
     for col in PROFILE_COLUMNS:
         if col not in have:
             conn.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT NOT NULL DEFAULT ''")
+    # Databases from before XP: add the column and work XP out from the saved kg.
+    if "xp" not in {row[1] for row in conn.execute("PRAGMA table_info(actions)")}:
+        conn.execute("ALTER TABLE actions ADD COLUMN xp INTEGER NOT NULL DEFAULT 0")
+        conn.execute("UPDATE actions SET xp = CAST(ROUND(kg_avoided * ?) AS INTEGER)",
+                     (impact.FACTORS["xp_per_kg_co2e"],))
     if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         conn.execute("INSERT INTO users (name, zone) VALUES (?, ?)", ("You", HOME_ZONE))
-    # Databases from before the GTA city zones used Oakville neighbourhoods ("Zone 3 - Old Oakville").
+    # Databases from the GTA-city map used city names as zones: move those users to the home zone.
     conn.execute(f"UPDATE users SET zone = ? WHERE zone NOT IN ({','.join('?' * len(ZONES))})",
                  (HOME_ZONE, *ZONES))
     conn.commit()
 
 
 # ---------- helpers ----------
-
-def area_m2(ring):
-    """Area of a [lng, lat] polygon ring in square metres (flat-earth shortcut, fine at city scale)."""
-    lat0 = math.radians(sum(p[1] for p in ring) / len(ring))
-    pts = [(p[0] * 111_320 * math.cos(lat0), p[1] * 110_540) for p in ring]
-    return abs(sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(pts, pts[1:]))) / 2
-
-
-def load_greenness(path=GREENNESS_FILE):
-    """StatCan table 38-10-0149-01: {population centre: {"green_pct": {year: %}, "ndvi": {year: index}}}."""
-    with open(path, encoding="utf-8-sig") as f:
-        rows = list(csv.reader(f))
-    header = next(r for r in rows if r and r[0] == "Geography 5")
-    years = header[2:]
-    half = len(years) // 2  # first half: % green, second half: average NDVI
-    out = {}
-    for r in rows:
-        if len(r) == len(header) and r[0] not in ("", "Geography 5"):
-            out[r[0]] = {"green_pct": {int(y): float(v) for y, v in zip(years[:half], r[2:2 + half])},
-                         "ndvi": {int(y): float(v) for y, v in zip(years[half:], r[2 + half:])}}
-    return out
-
-
-GREENNESS = load_greenness()
-
-
-def zone_estimates():
-    """StatCan greenness for each zone (via its population centre), plus cooling and stormwater from it."""
-    out = {}
-    for f in ZONE_SHAPES:
-        centre = f["properties"]["population_centre"]
-        g = GREENNESS[centre]
-        year = max(g["green_pct"])
-        pct = g["green_pct"][year]
-        green_m2 = area_m2(f["geometry"]["coordinates"][0]) * pct / 100
-        out[f["properties"]["name"]] = {
-            "population_centre": centre,
-            "greenness_year": year,
-            "green_pct": pct,
-            "ndvi": g["ndvi"][year],
-            "green_pct_by_year": g["green_pct"],
-            "cooling_c": impact.cooling_c(pct),
-            "stormwater_l": impact.stormwater_l(green_m2),
-        }
-    return out
-
 
 def week_start():
     return (date.today() - timedelta(days=6)).isoformat()
@@ -164,30 +119,32 @@ def user_stats(user_id):
     if user is None:
         return None
     total = conn.execute(
-        "SELECT COALESCE(SUM(kg_avoided), 0), COUNT(*) FROM actions WHERE user_id = ?", (user_id,)
+        "SELECT COALESCE(SUM(xp), 0), COUNT(*) FROM actions WHERE user_id = ?", (user_id,)
     ).fetchone()
     green_days = {r[0] for r in conn.execute(
         "SELECT DISTINCT day FROM actions WHERE user_id = ? AND action != 'car'", (user_id,))}
     per_day = dict(conn.execute(
-        "SELECT day, SUM(kg_avoided) FROM actions WHERE user_id = ? AND day >= ? GROUP BY day",
+        "SELECT day, SUM(xp) FROM actions WHERE user_id = ? AND day >= ? GROUP BY day",
         (user_id, week_start())).fetchall())
     week = []
     for i in range(6, -1, -1):
         d = (date.today() - timedelta(days=i)).isoformat()
-        week.append({"day": d, "kg": round(per_day.get(d, 0), 3)})
+        week.append({"day": d, "xp": per_day.get(d, 0)})
     counts = conn.execute("""
         SELECT SUM(action != 'car'), SUM(action IN ('bus', 'go_train'))
         FROM actions WHERE user_id = ?""", (user_id,)).fetchone()
-    kg = round(total[0], 3)
+    total_xp = total[0]
+    lvl = impact.level(total_xp)
     stats = {
         "user": dict(user),
-        "kg_avoided": kg,
+        "xp": total_xp,
         "actions": total[1],
         "green_actions": counts[0] or 0,
         "transit_trips": counts[1] or 0,
         "streak": car_free_streak(green_days),
-        "level": 1 + int(kg // LEVEL_KG),
-        "next_level_kg": (1 + int(kg // LEVEL_KG)) * LEVEL_KG,
+        "level": lvl,
+        "level_start_xp": (lvl - 1) * XP_PER_LEVEL,
+        "next_level_xp": lvl * XP_PER_LEVEL,
         "week": week,
     }
     stats["badges"] = [{"id": b, "name": n, "how": h, "unlocked": test(stats)}
@@ -195,15 +152,12 @@ def user_stats(user_id):
     return stats
 
 
-def zone_stats():
+def zone_xp_week():
+    """XP each zone earned in the last 7 days, e.g. {"Zone 5 - River Oaks": 1471, ...}."""
     rows = dict(db().execute("""
-        SELECT u.zone, SUM(a.kg_avoided) FROM actions a JOIN users u ON u.id = a.user_id
+        SELECT u.zone, SUM(a.xp) FROM actions a JOIN users u ON u.id = a.user_id
         WHERE a.day >= ? GROUP BY u.zone""", (week_start(),)).fetchall())
-    estimates = zone_estimates()
-    return [{"zone": z,
-             "kg_week": round(rows.get(z, 0), 3),
-             "green_index": impact.green_index(rows.get(z, 0)),
-             **estimates[z]} for z in ZONES]
+    return {z: rows.get(z, 0) for z in ZONES}
 
 
 # ---------- API ----------
@@ -211,11 +165,6 @@ def zone_stats():
 @app.get("/")
 def home():
     return app.send_static_file("index.html")
-
-
-@app.get("/data/zones.geojson")
-def zones_geojson():
-    return send_from_directory(ROOT / "data", "zones.geojson")
 
 
 @app.get("/api/meta")
@@ -280,12 +229,12 @@ def update_profile(user_id):
 
 @app.get("/api/friends/<int:user_id>")
 def list_friends(user_id):
-    """Your friends with their streak, level and kg avoided."""
+    """Your friends with their streak, level and XP."""
     ids = [r[0] for r in db().execute("SELECT friend_id FROM friends WHERE user_id = ?", (user_id,))]
     friends = []
     for fid in ids:
         s = user_stats(fid)
-        friends.append({**s["user"], "streak": s["streak"], "level": s["level"], "kg_avoided": s["kg_avoided"]})
+        friends.append({**s["user"], "streak": s["streak"], "level": s["level"], "xp": s["xp"]})
     return jsonify(friends)
 
 
@@ -313,7 +262,7 @@ def remove_friend(user_id, friend_id):
 def recent_actions(user_id):
     """Your latest logged actions, newest first (5 unless ?limit= says otherwise)."""
     limit = min(50, request.args.get("limit", 5, type=int))
-    rows = db().execute("""SELECT action, km, kg_avoided, day FROM actions
+    rows = db().execute("""SELECT action, km, xp, day FROM actions
                            WHERE user_id = ? ORDER BY day DESC, id DESC LIMIT ?""", (user_id, limit))
     return jsonify([dict(r) for r in rows])
 
@@ -327,33 +276,17 @@ def log_action():
         km = float(data.get("km") or 0)
         day = date.fromisoformat(data.get("day") or date.today().isoformat()).isoformat()
         kg = impact.kg_avoided(action, km)
+        xp = impact.xp(kg)
     except (TypeError, ValueError) as err:
         return jsonify(error=str(err)), 400
     if km > 500:
         return jsonify(error="Distance looks too big (max 500 km)"), 400
     if user_stats(user_id) is None:
         return jsonify(error="Unknown user"), 404
-    db().execute("INSERT INTO actions (user_id, action, km, kg_avoided, day) VALUES (?, ?, ?, ?, ?)",
-                 (user_id, action, km, kg, day))
+    db().execute("INSERT INTO actions (user_id, action, km, kg_avoided, xp, day) VALUES (?, ?, ?, ?, ?, ?)",
+                 (user_id, action, km, kg, xp, day))
     db().commit()
-    return jsonify(kg_avoided=kg, stats=user_stats(user_id)), 201
-
-
-@app.post("/api/scan")
-def scan_receipt():
-    """Read a photo of a transit pass or refill receipt. The photo is not saved."""
-    photo = request.files.get("image")
-    if photo is None:
-        return jsonify(error="Send a photo in the 'image' field"), 400
-    try:
-        import cv  # imported here so the rest of the app runs even without OpenCV/Tesseract
-        result = cv.scan(photo.read())
-    except Exception as err:  # OCR missing or unreadable photo: the user logs by hand instead
-        return jsonify(error=f"Scan failed: {err}"), 500
-    if result["parsed"] is None:
-        return jsonify(error="No transit or refill words found. Try again or log it by hand.",
-                       text=result["text"]), 422
-    return jsonify(result["parsed"])
+    return jsonify(xp=xp, stats=user_stats(user_id)), 201
 
 
 @app.get("/api/stats/<int:user_id>")
@@ -364,17 +297,17 @@ def stats(user_id):
 
 @app.get("/api/leaderboard")
 def leaderboard():
+    """Players ranked by XP earned in the last 7 days."""
     people = db().execute("""
-        SELECT u.id, u.name, u.zone, ROUND(COALESCE(SUM(a.kg_avoided), 0), 3) AS kg_week
+        SELECT u.id, u.name, u.zone, COALESCE(SUM(a.xp), 0) AS xp_week
         FROM users u LEFT JOIN actions a ON a.user_id = u.id AND a.day >= ?
-        GROUP BY u.id ORDER BY kg_week DESC""", (week_start(),)).fetchall()
-    zones = sorted(zone_stats(), key=lambda z: z["kg_week"], reverse=True)
-    return jsonify(users=[dict(p) for p in people], zones=zones)
+        GROUP BY u.id ORDER BY xp_week DESC, u.id""", (week_start(),)).fetchall()
+    return jsonify(users=[dict(p) for p in people])
 
 
 @app.get("/api/challenge/<int:user_id>")
 def challenge(user_id):
-    """Car-free week: your zone's team total of green actions in the last 7 days."""
+    """Weekly quest: your zone's car-free actions in the last 7 days, and how far it is from the leading zone."""
     user = db().execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
     if user is None:
         return jsonify(error="Unknown user"), 404
@@ -382,26 +315,10 @@ def challenge(user_id):
         SELECT COUNT(*) FROM actions a JOIN users u ON u.id = a.user_id
         WHERE u.zone = ? AND a.action != 'car' AND a.day >= ?""",
         (user["zone"], week_start())).fetchone()[0]
-    zones = sorted(zone_stats(), key=lambda z: z["kg_week"], reverse=True)
-    mine = next(z for z in zones if z["zone"] == user["zone"])
-    return jsonify(zone=user["zone"], done=done, goal=CHALLENGE_GOAL,
-                   kg_week=mine["kg_week"], leader=zones[0]["zone"],
-                   kg_behind_leader=round(zones[0]["kg_week"] - mine["kg_week"], 2))
-
-
-@app.get("/api/whatif")
-def what_if():
-    """Weekly CO2e avoided (all users) if X% more bus trips were taken. ?pct=20"""
-    try:
-        pct = float(request.args.get("pct", 20))
-    except ValueError:
-        return jsonify(error="pct must be a number"), 400
-    pct = min(200, max(0, pct))
-    week_total = db().execute("SELECT COALESCE(SUM(kg_avoided), 0) FROM actions WHERE day >= ?",
-                              (week_start(),)).fetchone()[0]
-    bus_kms = [r[0] for r in db().execute(
-        "SELECT km FROM actions WHERE action = 'bus' AND day >= ?", (week_start(),))]
-    return jsonify(simulate.what_if_more_bus(week_total, bus_kms, pct))
+    xp = zone_xp_week()
+    leader = max(ZONES, key=lambda z: xp[z])
+    return jsonify(zone=user["zone"], done=done, goal=CHALLENGE_GOAL, xp_week=xp[user["zone"]],
+                   leader=leader, xp_behind_leader=xp[leader] - xp[user["zone"]])
 
 
 @app.get("/api/export.xlsx")
@@ -409,18 +326,13 @@ def export_excel():
     """Download all logs and the factors sheet as an Excel file."""
     import export  # imported here so the rest of the app runs even without openpyxl
     rows = db().execute("""
-        SELECT a.day, u.name, u.zone, a.action, a.km, a.kg_avoided
+        SELECT a.day, u.name, u.zone, a.action, a.km, a.xp, a.kg_avoided
         FROM actions a JOIN users u ON u.id = a.user_id ORDER BY a.day, a.id""").fetchall()
     return Response(
         export.build_workbook([dict(r) for r in rows]),
         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": "attachment; filename=canopyquest.xlsx"},
     )
-
-
-@app.get("/api/zones")
-def zones():
-    return jsonify(zone_stats())
 
 
 with app.app_context():

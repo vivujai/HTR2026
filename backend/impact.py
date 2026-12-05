@@ -59,17 +59,11 @@ def kg_avoided(action, km=0, factors=FACTORS):
     return round(saved, 3)
 
 
-def green_index(zone_kg_this_week, factors=FACTORS):
-    """0 to 100 score for a zone: kg avoided in 7 days vs the weekly target."""
-    score = zone_kg_this_week / factors["zone_weekly_target_kg"] * 100
-    return round(min(100, max(0, score)))
+def xp(kg, factors=FACTORS):
+    """XP for a log: the kg CO2e avoided turned into a whole number of XP. Car trips avoid nothing, so 0."""
+    return round(kg * factors["xp_per_kg_co2e"])
 
 
-def cooling_c(green_pct, factors=FACTORS):
-    """Estimated air cooling (deg C) from a zone's green cover (the factor is for tree canopy, so this runs high)."""
-    return round(green_pct / 10 * factors["cooling_c_per_10pct_canopy"], 2)
-
-
-def stormwater_l(green_m2, factors=FACTORS):
-    """Estimated litres of rain caught by green cover (per rainfall season; factor is for tree canopy, see factors.csv)."""
-    return round(green_m2 * factors["stormwater_l_per_m2_canopy"])
+def level(total_xp, factors=FACTORS):
+    """Level 1 at 0 XP, one more for every xp_per_level."""
+    return 1 + int(total_xp // factors["xp_per_level"])

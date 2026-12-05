@@ -9,10 +9,10 @@ from datetime import date, timedelta
 
 import app as canopy
 
-SAMPLE_USERS = [  # name, zone (user 1 "You" is created by init_db in Oakville)
-    ("Ava (sample)", "Burlington"),
-    ("Liam (sample)", "Oakville"),
-    ("Noor (sample)", "Milton"),
+SAMPLE_USERS = [  # name, zone (user 1 "You" is created by init_db in Zone 3)
+    ("Ava (sample)", "Zone 1 - Bronte"),
+    ("Liam (sample)", "Zone 3 - Old Oakville"),
+    ("Noor (sample)", "Zone 5 - River Oaks"),
 ]
 
 # user_id, days ago, action, km
@@ -49,8 +49,9 @@ def seed():
         r = client.post("/api/log", json={"user_id": user_id, "action": action, "km": km, "day": day})
         assert r.status_code == 201, r.get_json()
     print(f"Seeded {len(SAMPLE_USERS)} sample users and {len(ACTIONS)} actions.")
-    for z in client.get("/api/leaderboard").get_json()["zones"]:
-        print(f"  {z['zone']}: {z['kg_week']} kg this week, Green Index {z['green_index']}")
+    with canopy.app.app_context():
+        for z, xp in canopy.zone_xp_week().items():
+            print(f"  {z}: {xp} XP this week")
 
 
 if __name__ == "__main__":

@@ -9,13 +9,13 @@ import impact
 
 
 def build_workbook(rows):
-    """rows: dicts with day, name, zone, action, km, kg_avoided. Returns .xlsx bytes."""
+    """rows: dicts with day, name, zone, action, km, xp, kg_avoided. Returns .xlsx bytes."""
     wb = Workbook()
     logs = wb.active
     logs.title = "Logs"
-    logs.append(["Date", "User", "Zone", "Action", "Distance (km)", "kg CO2e avoided (estimated)"])
+    logs.append(["Date", "User", "Zone", "Action", "Distance (km)", "XP earned", "kg CO2e avoided (estimated)"])
     for r in rows:
-        logs.append([r["day"], r["name"], r["zone"], r["action"], r["km"], r["kg_avoided"]])
+        logs.append([r["day"], r["name"], r["zone"], r["action"], r["km"], r["xp"], r["kg_avoided"]])
 
     factors = wb.create_sheet("Factors")
     with open(impact.FACTORS_FILE, newline="", encoding="utf-8") as f:

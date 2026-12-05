@@ -10,9 +10,8 @@ F = {
     "bike_walk_kg_co2e_per_km": 0.0,
     "refill_kg_co2e_avoided": 0.07,
     "errand_km": 3.0,
-    "zone_weekly_target_kg": 20.0,
-    "cooling_c_per_10pct_canopy": 0.3,
-    "stormwater_l_per_m2_canopy": 66,
+    "xp_per_kg_co2e": 100,
+    "xp_per_level": 500,
 }
 
 
@@ -58,12 +57,14 @@ def test_bad_input():
         impact.kg_avoided("bus", -1, F)
 
 
-def test_green_index():
-    assert impact.green_index(0, F) == 0
-    assert impact.green_index(10, F) == 50
-    assert impact.green_index(999, F) == 100
+def test_xp_is_100_per_kg_rounded():
+    assert impact.xp(0.9, F) == 90
+    assert impact.xp(0.3216, F) == 32
+    assert impact.xp(0, F) == 0  # a car trip avoids nothing
 
 
-def test_zone_estimates():
-    assert impact.cooling_c(30, F) == pytest.approx(0.9)
-    assert impact.stormwater_l(1000, F) == 66000
+def test_one_level_per_500_xp():
+    assert impact.level(0, F) == 1
+    assert impact.level(499, F) == 1
+    assert impact.level(500, F) == 2
+    assert impact.level(1250, F) == 3
