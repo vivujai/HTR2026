@@ -47,3 +47,17 @@ button:hover { background: #e4efe2; }
 .modes .emoji { display: block; font-size: 1.6rem; }
 .result { min-height: 1.4em; font-weight: 600; color: #2f6b3b; }
 .result.error { color: #b3261e; }
+
+/* dashboard */
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.stat span { display: block; font-size: 2rem; font-weight: 700; color: #2f6b3b; }
+.stat small { color: #5a6b5c; }
+.level-bar { height: 10px; background: #e4efe2; border-radius: 5px; margin-top: 12px; overflow: hidden; }
+#level-fill { height: 100%; width: 0; background: #4f9d5d; transition: width 0.4s; }
+.card h3 { font-size: 0.95rem; margin-bottom: 6px; }
+.week-chart { display: flex; align-items: flex-end; gap: 6px; height: 140px; }
+.week-chart .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+.week-chart .bar { width: 100%; background: #4f9d5d; border-radius: 4px 4px 0 0; min-height: 2px; transition: height 0.4s; }
+.week-chart .kg { font-size: 0.75rem; color: #2f6b3b; }
+.week-chart .day { font-size: 0.75rem; color: #5a6b5c; margin-top: 2px; }
+#level-text { margin-top: 6px; }

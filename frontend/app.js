@@ -77,8 +77,37 @@ async function logAction(action) {
   }
 }
 
-// Called after every log; later tasks add the dashboard and map here.
-function refresh() {}
+// ----- dashboard -----
+
+async function loadDashboard() {
+  const s = await api(`/api/stats/${userId}`);
+  document.getElementById("stat-kg").textContent = s.kg_avoided.toFixed(2);
+  document.getElementById("stat-streak").textContent = s.streak;
+  document.getElementById("stat-level").textContent = s.level;
+
+  const levelStart = s.next_level_kg - 5; // one level per 5 kg (LEVEL_KG in app.py)
+  const progress = ((s.kg_avoided - levelStart) / 5) * 100;
+  document.getElementById("level-fill").style.width = `${progress}%`;
+  document.getElementById("level-text").textContent =
+    `${(s.next_level_kg - s.kg_avoided).toFixed(2)} kg to level ${s.level + 1}`;
+
+  const max = Math.max(...s.week.map((d) => d.kg), 0.1);
+  document.getElementById("week-chart").innerHTML = s.week
+    .map((d) => {
+      const name = new Date(d.day + "T12:00").toLocaleDateString("en-CA", { weekday: "short" });
+      return `<div class="col">
+        <span class="kg">${d.kg ? d.kg.toFixed(1) : ""}</span>
+        <div class="bar" style="height:${(d.kg / max) * 100}%"></div>
+        <span class="day">${name}</span>
+      </div>`;
+    })
+    .join("");
+}
+
+// Called on start and after every log.
+function refresh() {
+  loadDashboard();
+}
 
 async function start() {
   await loadUsers();
