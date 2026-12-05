@@ -39,6 +39,8 @@ cd backend
 python app.py
 ```
 
+To load the demo data first (resets the database): `python seed.py`
+
 Then open http://localhost:5000. The database (`backend/canopy.db`) is created on first run with one user, "You". Delete the file to start fresh.
 
 ## API

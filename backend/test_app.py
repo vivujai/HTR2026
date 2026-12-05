@@ -45,3 +45,13 @@ def test_car_day_does_not_count_for_streak(tmp_path):
     c = make_client(tmp_path)
     stats = c.post("/api/log", json={"action": "car", "km": 5}).get_json()["stats"]
     assert stats["streak"] == 0 and stats["green_actions"] == 0
+
+
+def test_seed_runs(tmp_path, monkeypatch):
+    import seed
+    monkeypatch.setattr(canopy, "DB_FILE", tmp_path / "seed.db")
+    canopy.app.config["DB_FILE"] = tmp_path / "seed.db"
+    seed.seed()
+    c = canopy.app.test_client()
+    assert len(c.get("/api/users").get_json()) == 4
+    assert c.get("/api/stats/1").get_json()["streak"] == 4

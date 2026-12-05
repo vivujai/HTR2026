@@ -23,7 +23,7 @@ BADGES = [
     ("streak_3", "On a Roll", "3-day car-free streak", lambda s: s["streak"] >= 3),
     ("streak_5", "Car-Free Week", "5-day car-free streak", lambda s: s["streak"] >= 5),
     ("transit_5", "Transit Regular", "5 bus or GO Train trips", lambda s: s["transit_trips"] >= 5),
-    ("kg_10", "10 kg Club", "Avoid 10 kg CO2e", lambda s: s["kg_avoided"] >= 10),
+    ("kg_5", "5 kg Club", "Avoid 5 kg CO2e", lambda s: s["kg_avoided"] >= 5),
 ]
 
 app = Flask(__name__, static_folder=str(ROOT / "frontend"), static_url_path="")
