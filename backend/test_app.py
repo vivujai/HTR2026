@@ -68,3 +68,15 @@ def test_scan_endpoint(tmp_path):
         r = c.post("/api/scan", data={"image": (f, "receipt.png")})
     assert r.status_code == 200 and r.get_json()["action"] == "bus"
     assert c.post("/api/scan").status_code == 400
+
+
+def test_zone_estimates(tmp_path):
+    c = make_client(tmp_path)
+    for z in c.get("/api/zones").get_json():
+        assert z["cooling_c"] > 0 and z["stormwater_l"] > 0
+    # a 1 km x 1 km square at Oakville's latitude is about 1,000,000 m2
+    lat = 43.45
+    side = 1000 / 110_540
+    width = 1000 / (111_320 * canopy.math.cos(canopy.math.radians(lat)))
+    ring = [[0, lat], [width, lat], [width, lat + side], [0, lat + side], [0, lat]]
+    assert abs(canopy.area_m2(ring) - 1_000_000) < 5_000

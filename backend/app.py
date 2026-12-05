@@ -3,6 +3,7 @@
 Run from the backend folder:  python app.py   then open http://localhost:5000
 """
 import json
+import math
 import sqlite3
 from datetime import date, timedelta
 from pathlib import Path
@@ -14,7 +15,8 @@ import impact
 ROOT = Path(__file__).resolve().parent.parent
 DB_FILE = Path(__file__).resolve().parent / "canopy.db"
 ZONES_FILE = ROOT / "data" / "zones.geojson"
-ZONES = [f["properties"]["name"] for f in json.loads(ZONES_FILE.read_text())["features"]]
+ZONE_SHAPES = json.loads(ZONES_FILE.read_text())["features"]
+ZONES = [f["properties"]["name"] for f in ZONE_SHAPES]
 LEVEL_KG = 5  # game setting: one level per 5 kg CO2e avoided
 
 # Badges: (id, name, how to earn it, test on the user's stats)
@@ -68,6 +70,27 @@ def init_db():
 
 
 # ---------- helpers ----------
+
+def area_m2(ring):
+    """Area of a [lng, lat] polygon ring in square metres (flat-earth shortcut, fine for a town)."""
+    lat0 = math.radians(sum(p[1] for p in ring) / len(ring))
+    pts = [(p[0] * 111_320 * math.cos(lat0), p[1] * 110_540) for p in ring]
+    return abs(sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(pts, pts[1:]))) / 2
+
+
+def zone_estimates():
+    """Canopy %, cooling and stormwater for each zone, from zones.geojson and factors.csv."""
+    out = {}
+    for f in ZONE_SHAPES:
+        pct = f["properties"]["canopy_pct"]
+        canopy_m2 = area_m2(f["geometry"]["coordinates"][0]) * pct / 100
+        out[f["properties"]["name"]] = {
+            "canopy_pct": pct,
+            "cooling_c": impact.cooling_c(pct),
+            "stormwater_l": impact.stormwater_l(canopy_m2),
+        }
+    return out
+
 
 def week_start():
     return (date.today() - timedelta(days=6)).isoformat()
@@ -126,9 +149,11 @@ def zone_stats():
     rows = dict(db().execute("""
         SELECT u.zone, SUM(a.kg_avoided) FROM actions a JOIN users u ON u.id = a.user_id
         WHERE a.day >= ? GROUP BY u.zone""", (week_start(),)).fetchall())
+    estimates = zone_estimates()
     return [{"zone": z,
              "kg_week": round(rows.get(z, 0), 3),
-             "green_index": impact.green_index(rows.get(z, 0))} for z in ZONES]
+             "green_index": impact.green_index(rows.get(z, 0)),
+             **estimates[z]} for z in ZONES]
 
 
 # ---------- API ----------

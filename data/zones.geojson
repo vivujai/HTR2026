@@ -5,7 +5,8 @@
   {
    "type": "Feature",
    "properties": {
-    "name": "Zone 1 - Bronte"
+    "name": "Zone 1 - Bronte",
+    "canopy_pct": 47.4
    },
    "geometry": {
     "type": "Polygon",
@@ -38,7 +39,8 @@
   {
    "type": "Feature",
    "properties": {
-    "name": "Zone 2 - Glen Abbey"
+    "name": "Zone 2 - Glen Abbey",
+    "canopy_pct": 26.4
    },
    "geometry": {
     "type": "Polygon",
@@ -71,7 +73,8 @@
   {
    "type": "Feature",
    "properties": {
-    "name": "Zone 3 - Old Oakville"
+    "name": "Zone 3 - Old Oakville",
+    "canopy_pct": 47.4
    },
    "geometry": {
     "type": "Polygon",
@@ -104,7 +107,8 @@
   {
    "type": "Feature",
    "properties": {
-    "name": "Zone 4 - West Oak Trails"
+    "name": "Zone 4 - West Oak Trails",
+    "canopy_pct": 26.4
    },
    "geometry": {
     "type": "Polygon",
@@ -137,7 +141,8 @@
   {
    "type": "Feature",
    "properties": {
-    "name": "Zone 5 - River Oaks"
+    "name": "Zone 5 - River Oaks",
+    "canopy_pct": 26.4
    },
    "geometry": {
     "type": "Polygon",
@@ -170,7 +175,8 @@
   {
    "type": "Feature",
    "properties": {
-    "name": "Zone 6 - Iroquois Ridge"
+    "name": "Zone 6 - Iroquois Ridge",
+    "canopy_pct": 26.4
    },
    "geometry": {
     "type": "Polygon",
@@ -200,5 +206,6 @@
     ]
    }
   }
- ]
+ ],
+ "canopy_note": "canopy_pct is a team estimate: the town-wide canopy is 29.1% (UFORE study, Town of Oakville 2006), and each zone takes the canopy of its main land use from that study (low-density residential 47.4%, medium/high-density residential 26.4%). Replace with measured zone values if found."
 }

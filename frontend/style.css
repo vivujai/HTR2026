@@ -91,3 +91,12 @@ button:hover { background: #e4efe2; }
 #scan-confirm { margin-top: 10px; padding: 10px; background: #f7faf6; border-radius: 8px; }
 #scan-confirm p { margin: 0 0 8px; font-weight: 600; }
 #scan-ok { background: #2f6b3b; color: white; border-color: #2f6b3b; }
+
+/* zone card */
+.map-row { display: grid; grid-template-columns: 1fr 280px; gap: 16px; }
+.zone-card { background: #f7faf6; border-radius: 8px; padding: 12px 16px; }
+.zone-card h3 { margin-top: 0; }
+.zone-card p { margin: 8px 0; }
+@media (max-width: 760px) {
+  .map-row { grid-template-columns: 1fr; }
+}

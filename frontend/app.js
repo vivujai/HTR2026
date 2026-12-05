@@ -204,6 +204,24 @@ async function loadDashboard() {
 
 let map, zoneLayer, zoneShapes;
 let myZone = null;
+let selectedZone = null; // zone shown in the zone card (defaults to your zone)
+let zoneStats = {};
+
+function bigNumber(n) {
+  return n >= 1e6 ? `${(n / 1e6).toFixed(0)} million` : n.toLocaleString();
+}
+
+function showZoneCard() {
+  const z = zoneStats[selectedZone || myZone];
+  if (!z) return;
+  document.getElementById("zone-card").innerHTML = `
+    <h3>${z.zone}${z.zone === myZone ? " (your zone)" : ""}</h3>
+    <p><b>Green Index ${z.green_index}</b><br>${z.kg_week.toFixed(2)} kg CO2e avoided this week</p>
+    <p>🌳 Tree canopy: <b>${z.canopy_pct}%</b></p>
+    <p>🌡️ About <b>${z.cooling_c.toFixed(1)} °C</b> cooler air thanks to its trees</p>
+    <p>💧 About <b>${bigNumber(z.stormwater_l)} litres</b> of rain caught by the canopy per rainy season</p>
+    <p class="hint">All estimated. Canopy % is a team estimate from Oakville's 2006 urban forest study. Cooling: 0.3 °C per 10% canopy (WRI). Rain: 66 L per m² of canopy (USGS).</p>`;
+}
 
 // Pale green at 0, deep green at 100.
 function indexColour(index) {
@@ -236,6 +254,8 @@ async function loadZones() {
   if (!map) return;
   const stats = await api("/api/zones");
   const byName = Object.fromEntries(stats.map((z) => [z.zone, z]));
+  zoneStats = byName;
+  showZoneCard();
   if (zoneLayer) zoneLayer.remove();
   zoneLayer = L.geoJSON(zoneShapes, {
     style: (f) => {
@@ -254,6 +274,10 @@ async function loadZones() {
         `Green Index: ${z.green_index}<br>${z.kg_week.toFixed(2)} kg CO2e avoided this week`,
         { sticky: true }
       );
+      layer.on("click", () => {
+        selectedZone = f.properties.name;
+        showZoneCard();
+      });
     },
   }).addTo(map);
 }
