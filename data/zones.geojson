@@ -1,0 +1,204 @@
+{
+ "type": "FeatureCollection",
+ "note": "Approximate demo zones drawn by the team, not official Oakville ward boundaries.",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Zone 1 - Bronte"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -79.78,
+       43.385
+      ],
+      [
+       -79.72,
+       43.405
+      ],
+      [
+       -79.72,
+       43.455
+      ],
+      [
+       -79.78,
+       43.435
+      ],
+      [
+       -79.78,
+       43.385
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Zone 2 - Glen Abbey"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -79.72,
+       43.405
+      ],
+      [
+       -79.675,
+       43.44
+      ],
+      [
+       -79.675,
+       43.49
+      ],
+      [
+       -79.72,
+       43.455
+      ],
+      [
+       -79.72,
+       43.405
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Zone 3 - Old Oakville"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -79.675,
+       43.44
+      ],
+      [
+       -79.62,
+       43.48
+      ],
+      [
+       -79.62,
+       43.53
+      ],
+      [
+       -79.675,
+       43.49
+      ],
+      [
+       -79.675,
+       43.44
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Zone 4 - West Oak Trails"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -79.78,
+       43.435
+      ],
+      [
+       -79.72,
+       43.455
+      ],
+      [
+       -79.72,
+       43.5
+      ],
+      [
+       -79.78,
+       43.48
+      ],
+      [
+       -79.78,
+       43.435
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Zone 5 - River Oaks"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -79.72,
+       43.455
+      ],
+      [
+       -79.675,
+       43.49
+      ],
+      [
+       -79.675,
+       43.52
+      ],
+      [
+       -79.72,
+       43.5
+      ],
+      [
+       -79.72,
+       43.455
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "name": "Zone 6 - Iroquois Ridge"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -79.675,
+       43.49
+      ],
+      [
+       -79.62,
+       43.53
+      ],
+      [
+       -79.62,
+       43.55
+      ],
+      [
+       -79.675,
+       43.52
+      ],
+      [
+       -79.675,
+       43.49
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

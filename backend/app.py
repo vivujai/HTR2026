@@ -1,0 +1,196 @@
+"""CanopyQuest API: Flask + SQLite.
+
+Run from the backend folder:  python app.py   then open http://localhost:5000
+"""
+import json
+import sqlite3
+from datetime import date, timedelta
+from pathlib import Path
+
+from flask import Flask, g, jsonify, request, send_from_directory
+
+import impact
+
+ROOT = Path(__file__).resolve().parent.parent
+DB_FILE = Path(__file__).resolve().parent / "canopy.db"
+ZONES_FILE = ROOT / "data" / "zones.geojson"
+ZONES = [f["properties"]["name"] for f in json.loads(ZONES_FILE.read_text())["features"]]
+LEVEL_KG = 5  # game setting: one level per 5 kg CO2e avoided
+
+app = Flask(__name__, static_folder=str(ROOT / "frontend"), static_url_path="")
+
+
+# ---------- database ----------
+
+def db():
+    if "db" not in g:
+        g.db = sqlite3.connect(app.config.get("DB_FILE", DB_FILE))
+        g.db.row_factory = sqlite3.Row
+    return g.db
+
+
+@app.teardown_appcontext
+def close_db(_error):
+    conn = g.pop("db", None)
+    if conn:
+        conn.close()
+
+
+def init_db():
+    conn = db()
+    conn.executescript("""
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL,
+            zone TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS actions (
+            id INTEGER PRIMARY KEY,
+            user_id INTEGER NOT NULL REFERENCES users(id),
+            action TEXT NOT NULL,
+            km REAL NOT NULL,
+            kg_avoided REAL NOT NULL,
+            day TEXT NOT NULL
+        );
+    """)
+    if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
+        conn.execute("INSERT INTO users (name, zone) VALUES (?, ?)", ("You", ZONES[2]))
+    conn.commit()
+
+
+# ---------- helpers ----------
+
+def week_start():
+    return (date.today() - timedelta(days=6)).isoformat()
+
+
+def car_free_streak(days_with_green_action):
+    """Days in a row (ending today, or yesterday if nothing logged yet today) with a green action."""
+    day = date.today()
+    if day.isoformat() not in days_with_green_action:
+        day -= timedelta(days=1)
+    streak = 0
+    while day.isoformat() in days_with_green_action:
+        streak += 1
+        day -= timedelta(days=1)
+    return streak
+
+
+def user_stats(user_id):
+    conn = db()
+    user = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    if user is None:
+        return None
+    total = conn.execute(
+        "SELECT COALESCE(SUM(kg_avoided), 0), COUNT(*) FROM actions WHERE user_id = ?", (user_id,)
+    ).fetchone()
+    green_days = {r[0] for r in conn.execute(
+        "SELECT DISTINCT day FROM actions WHERE user_id = ? AND action != 'car'", (user_id,))}
+    per_day = dict(conn.execute(
+        "SELECT day, SUM(kg_avoided) FROM actions WHERE user_id = ? AND day >= ? GROUP BY day",
+        (user_id, week_start())).fetchall())
+    week = []
+    for i in range(6, -1, -1):
+        d = (date.today() - timedelta(days=i)).isoformat()
+        week.append({"day": d, "kg": round(per_day.get(d, 0), 3)})
+    kg = round(total[0], 3)
+    return {
+        "user": dict(user),
+        "kg_avoided": kg,
+        "actions": total[1],
+        "streak": car_free_streak(green_days),
+        "level": 1 + int(kg // LEVEL_KG),
+        "next_level_kg": (1 + int(kg // LEVEL_KG)) * LEVEL_KG,
+        "week": week,
+    }
+
+
+def zone_stats():
+    rows = dict(db().execute("""
+        SELECT u.zone, SUM(a.kg_avoided) FROM actions a JOIN users u ON u.id = a.user_id
+        WHERE a.day >= ? GROUP BY u.zone""", (week_start(),)).fetchall())
+    return [{"zone": z,
+             "kg_week": round(rows.get(z, 0), 3),
+             "green_index": impact.green_index(rows.get(z, 0))} for z in ZONES]
+
+
+# ---------- API ----------
+
+@app.get("/")
+def home():
+    return app.send_static_file("index.html")
+
+
+@app.get("/data/zones.geojson")
+def zones_geojson():
+    return send_from_directory(ROOT / "data", "zones.geojson")
+
+
+@app.get("/api/meta")
+def meta():
+    return jsonify(actions=impact.ACTIONS, trip_modes=impact.TRIP_MODES, zones=ZONES)
+
+
+@app.get("/api/users")
+def users():
+    return jsonify([dict(r) for r in db().execute("SELECT * FROM users ORDER BY id")])
+
+
+@app.post("/api/users")
+def add_user():
+    data = request.get_json(force=True)
+    name = str(data.get("name", "")).strip()
+    if not name or data.get("zone") not in ZONES:
+        return jsonify(error="Need a name and a valid zone"), 400
+    cur = db().execute("INSERT INTO users (name, zone) VALUES (?, ?)", (name[:40], data["zone"]))
+    db().commit()
+    return jsonify(id=cur.lastrowid, name=name[:40], zone=data["zone"]), 201
+
+
+@app.post("/api/log")
+def log_action():
+    data = request.get_json(force=True)
+    action = data.get("action")
+    try:
+        user_id = int(data.get("user_id", 1))
+        km = float(data.get("km") or 0)
+        day = date.fromisoformat(data.get("day") or date.today().isoformat()).isoformat()
+        kg = impact.kg_avoided(action, km)
+    except (TypeError, ValueError) as err:
+        return jsonify(error=str(err)), 400
+    if km > 500:
+        return jsonify(error="Distance looks too big (max 500 km)"), 400
+    if user_stats(user_id) is None:
+        return jsonify(error="Unknown user"), 404
+    db().execute("INSERT INTO actions (user_id, action, km, kg_avoided, day) VALUES (?, ?, ?, ?, ?)",
+                 (user_id, action, km, kg, day))
+    db().commit()
+    return jsonify(kg_avoided=kg, stats=user_stats(user_id)), 201
+
+
+@app.get("/api/stats/<int:user_id>")
+def stats(user_id):
+    s = user_stats(user_id)
+    return (jsonify(s), 200) if s else (jsonify(error="Unknown user"), 404)
+
+
+@app.get("/api/leaderboard")
+def leaderboard():
+    people = db().execute("""
+        SELECT u.id, u.name, u.zone, ROUND(COALESCE(SUM(a.kg_avoided), 0), 3) AS kg_week
+        FROM users u LEFT JOIN actions a ON a.user_id = u.id AND a.day >= ?
+        GROUP BY u.id ORDER BY kg_week DESC""", (week_start(),)).fetchall()
+    zones = sorted(zone_stats(), key=lambda z: z["kg_week"], reverse=True)
+    return jsonify(users=[dict(p) for p in people], zones=zones)
+
+
+@app.get("/api/zones")
+def zones():
+    return jsonify(zone_stats())
+
+
+with app.app_context():
+    init_db()
+
+if __name__ == "__main__":
+    app.run(debug=True)

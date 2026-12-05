@@ -31,3 +31,26 @@ Team rules: merge to `main` only when the app still runs, and demo from `main`.
 cd backend
 pytest
 ```
+
+## Run the app
+
+```bash
+cd backend
+python app.py
+```
+
+Then open http://localhost:5000. The database (`backend/canopy.db`) is created on first run with one user, "You". Delete the file to start fresh.
+
+## API
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/api/meta` | Action types and zone names |
+| GET | `/api/users` | All users |
+| POST | `/api/users` | Add a user: `{"name": "Ava", "zone": "Zone 1 - Bronte"}` |
+| POST | `/api/log` | Log an action: `{"user_id": 1, "action": "bus", "km": 6}` (optional `"day": "2026-12-05"`) |
+| GET | `/api/stats/<user_id>` | CO2e avoided, car-free streak, level, last 7 days |
+| GET | `/api/leaderboard` | Users and zones ranked by CO2e avoided this week |
+| GET | `/api/zones` | Each zone's CO2e this week and Green Index (0 to 100) |
+
+Actions: `bus`, `go_train`, `bike`, `walk`, `car`, `refill`, `errand`. Zones are approximate demo areas in `data/zones.geojson`, not official ward boundaries.
