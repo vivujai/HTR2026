@@ -100,3 +100,8 @@ button:hover { background: #e4efe2; }
 @media (max-width: 760px) {
   .map-row { grid-template-columns: 1fr; }
 }
+
+/* weekly zone challenge */
+.challenge-bar { height: 18px; background: #e4efe2; border-radius: 9px; overflow: hidden; }
+#challenge-fill { height: 100%; width: 0; background: linear-gradient(90deg, #8cc97e, #2f8a3f); transition: width 0.5s; }
+#challenge-race { margin-top: 8px; }

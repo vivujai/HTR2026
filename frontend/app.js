@@ -282,11 +282,27 @@ async function loadZones() {
   }).addTo(map);
 }
 
+// ----- weekly zone challenge -----
+
+async function loadChallenge() {
+  const c = await api(`/api/challenge/${userId}`);
+  const pct = Math.min(100, (c.done / c.goal) * 100);
+  document.getElementById("challenge-fill").style.width = `${pct}%`;
+  document.getElementById("challenge-text").innerHTML =
+    `<b>${c.zone}</b>: ${c.done} of ${c.goal} car-free actions in the last 7 days` +
+    (c.done >= c.goal ? " 🎉 Challenge complete!" : "");
+  document.getElementById("challenge-race").textContent =
+    c.kg_behind_leader > 0
+      ? `Your zone is ${c.kg_behind_leader.toFixed(1)} kg CO2e behind ${c.leader} this week.`
+      : `Your zone leads Oakville this week with ${c.kg_week.toFixed(1)} kg CO2e avoided!`;
+}
+
 // Called on start and after every log.
 async function refresh() {
   const users = await api("/api/users");
   myZone = (users.find((u) => u.id === userId) || users[0]).zone;
   loadDashboard();
+  loadChallenge();
   loadZones();
 }
 

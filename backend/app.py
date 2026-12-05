@@ -18,6 +18,7 @@ ZONES_FILE = ROOT / "data" / "zones.geojson"
 ZONE_SHAPES = json.loads(ZONES_FILE.read_text())["features"]
 ZONES = [f["properties"]["name"] for f in ZONE_SHAPES]
 LEVEL_KG = 5  # game setting: one level per 5 kg CO2e avoided
+CHALLENGE_GOAL = 25  # game setting: car-free actions a zone needs in 7 days
 
 # Badges: (id, name, how to earn it, test on the user's stats)
 BADGES = [
@@ -241,6 +242,23 @@ def leaderboard():
         GROUP BY u.id ORDER BY kg_week DESC""", (week_start(),)).fetchall()
     zones = sorted(zone_stats(), key=lambda z: z["kg_week"], reverse=True)
     return jsonify(users=[dict(p) for p in people], zones=zones)
+
+
+@app.get("/api/challenge/<int:user_id>")
+def challenge(user_id):
+    """Car-free week: your zone's team total of green actions in the last 7 days."""
+    user = db().execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    if user is None:
+        return jsonify(error="Unknown user"), 404
+    done = db().execute("""
+        SELECT COUNT(*) FROM actions a JOIN users u ON u.id = a.user_id
+        WHERE u.zone = ? AND a.action != 'car' AND a.day >= ?""",
+        (user["zone"], week_start())).fetchone()[0]
+    zones = sorted(zone_stats(), key=lambda z: z["kg_week"], reverse=True)
+    mine = next(z for z in zones if z["zone"] == user["zone"])
+    return jsonify(zone=user["zone"], done=done, goal=CHALLENGE_GOAL,
+                   kg_week=mine["kg_week"], leader=zones[0]["zone"],
+                   kg_behind_leader=round(zones[0]["kg_week"] - mine["kg_week"], 2))
 
 
 @app.get("/api/zones")

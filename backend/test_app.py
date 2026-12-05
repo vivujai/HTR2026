@@ -80,3 +80,16 @@ def test_zone_estimates(tmp_path):
     width = 1000 / (111_320 * canopy.math.cos(canopy.math.radians(lat)))
     ring = [[0, lat], [width, lat], [width, lat + side], [0, lat + side], [0, lat]]
     assert abs(canopy.area_m2(ring) - 1_000_000) < 5_000
+
+
+def test_challenge_counts_zone_team(tmp_path):
+    c = make_client(tmp_path)
+    friend = c.post("/api/users", json={"name": "Friend", "zone": "Zone 3 - Old Oakville"}).get_json()
+    rival = c.post("/api/users", json={"name": "Rival", "zone": "Zone 1 - Bronte"}).get_json()
+    c.post("/api/log", json={"user_id": 1, "action": "bus", "km": 6})
+    c.post("/api/log", json={"user_id": friend["id"], "action": "walk", "km": 1})
+    c.post("/api/log", json={"user_id": friend["id"], "action": "car", "km": 9})
+    c.post("/api/log", json={"user_id": rival["id"], "action": "bike", "km": 20})
+    ch = c.get("/api/challenge/1").get_json()
+    assert ch["done"] == 2 and ch["goal"] == 25
+    assert ch["leader"] == "Zone 1 - Bronte" and ch["kg_behind_leader"] > 0
