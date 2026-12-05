@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<!-- Zone map only, for the React Native app's Map tab (shown in a WebView).
+     ?zone=<your zone> outlines your zone. Tapping a zone sends its name to the app. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CanopyQuest map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    html, body, #map { height: 100%; margin: 0; }
+    .legend { background: white; padding: 6px 10px; border-radius: 6px; line-height: 1.5; font: 12px system-ui, sans-serif; }
+    .legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: middle; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const myZone = new URLSearchParams(location.search).get("zone");
+
+    // Pale green at 0, deep green at 100 (same colours as the web app).
+    function indexColour(index) {
+      const steps = ["#edf5e9", "#c7e3bd", "#98cc8b", "#5fae5c", "#2f8a3f", "#16632a"];
+      return steps[Math.min(steps.length - 1, Math.floor(index / 20))];
+    }
+
+    // Send a message to the React Native app (does nothing in a normal browser).
+    function tellApp(text) {
+      if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(text);
+    }
+
+    async function start() {
+      const map = L.map("map");
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 18,
+        attribution: "&copy; OpenStreetMap contributors",
+      }).addTo(map);
+
+      const shapes = await (await fetch("/data/zones.geojson")).json();
+      const stats = await (await fetch("/api/zones")).json();
+      const byName = Object.fromEntries(stats.map((z) => [z.zone, z]));
+
+      const layer = L.geoJSON(shapes, {
+        style: (f) => {
+          const mine = f.properties.name === myZone;
+          return {
+            fillColor: indexColour(byName[f.properties.name].green_index),
+            fillOpacity: 0.7,
+            color: mine ? "#0b3d17" : "#ffffff",
+            weight: mine ? 4 : 1.5,
+          };
+        },
+        onEachFeature: (f, l) => l.on("click", () => tellApp(f.properties.name)),
+      }).addTo(map);
+      map.fitBounds(layer.getBounds());
+
+      const legend = L.control({ position: "bottomright" });
+      legend.onAdd = () => {
+        const div = L.DomUtil.create("div", "legend");
+        div.innerHTML = "<b>Green Index</b><br>" + [0, 20, 40, 60, 80]
+          .map((n) => `<i style="background:${indexColour(n)}"></i>${n}${n === 80 ? "+" : "–" + (n + 19)}`)
+          .join("<br>");
+        return div;
+      };
+      legend.addTo(map);
+    }
+    start();
+  </script>
+</body>
+</html>

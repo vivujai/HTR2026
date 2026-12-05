@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "CanopyQuest",
+    "slug": "canopyquest",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#2f6b3b",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "scheme": "canopyquest",
+    "splash": {
+      "backgroundColor": "#2f6b3b"
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "CanopyQuest uses your photos to read a bus pass or receipt and to set your profile picture.",
+          "cameraPermission": "CanopyQuest uses the camera to scan a bus pass or receipt and to take your profile picture."
+        }
+      ]
+    ]
+  }
+}
