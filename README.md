@@ -12,6 +12,7 @@ The plan, task list and sources live in the team's organizer doc. Tasks are trac
 | `frontend/` | Plain HTML, CSS and JS pages (logging screen, dashboard, zone map) |
 | `data/` | `factors.csv` (every impact number with its source) and zone map data |
 | `notebooks/` | Charts and scratch work for the pitch |
+| `docs/` | Pitch and 90-second demo script (`docs/pitch.md`) |
 
 ## Run it on your laptop
 
