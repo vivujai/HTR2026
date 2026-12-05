@@ -4,6 +4,7 @@ Run from the backend folder:  python app.py   then open http://localhost:5000
 """
 import json
 import math
+import os
 import re
 import sqlite3
 from datetime import date, timedelta
@@ -15,7 +16,7 @@ import impact
 import simulate
 
 ROOT = Path(__file__).resolve().parent.parent
-DB_FILE = Path(__file__).resolve().parent / "canopy.db"
+DB_FILE = Path(os.environ.get("CANOPY_DB", Path(__file__).resolve().parent / "canopy.db"))  # main.py moves it on Vercel
 ZONES_FILE = ROOT / "data" / "zones.geojson"
 ZONE_SHAPES = json.loads(ZONES_FILE.read_text())["features"]
 ZONES = [f["properties"]["name"] for f in ZONE_SHAPES]
