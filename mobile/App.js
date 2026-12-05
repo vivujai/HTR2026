@@ -9,7 +9,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-cont
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { api } from "./src/api";
-import { Avatar, Text } from "./src/components";
+import { Avatar, IconBubble, Text } from "./src/components";
 import { colors, styles } from "./src/theme";
 import HomeScreen from "./src/screens/HomeScreen";
 import TeamScreen from "./src/screens/TeamScreen";
@@ -128,9 +128,16 @@ function Main() {
       {/* ===== Top bar ===== */}
       <View
         style={{
-          backgroundColor: colors.mint,
+          backgroundColor: "white",
+          borderBottomLeftRadius: 28,
+          borderBottomRightRadius: 28,
+          shadowColor: "#18265d",
+          shadowOpacity: 0.08,
+          shadowRadius: 8,
+          shadowOffset: { width: 0, height: 2 },
+          elevation: 3,
           paddingTop: insets.top + 10,
-          paddingBottom: 10,
+          paddingBottom: 12,
           paddingHorizontal: 14,
           flexDirection: "row",
           alignItems: "center",
@@ -203,7 +210,7 @@ function Main() {
             accessibilityState={{ selected: tab === t.key }}
             style={{ flex: 1, alignItems: "center", paddingVertical: 8 }}
           >
-            <Text style={{ fontSize: 22, opacity: tab === t.key ? 1 : 0.55 }}>{t.icon}</Text>
+            <IconBubble size={36} color={tab === t.key ? colors.greenMid : colors.grey}>{t.icon}</IconBubble>
             <Text style={{ fontSize: 12, color: tab === t.key ? colors.green : colors.textSoft, fontWeight: tab === t.key ? "700" : "400" }}>
               {t.label}
             </Text>
@@ -234,7 +241,7 @@ function Main() {
 
 function TopChip({ label }) {
   return (
-    <View style={{ backgroundColor: "white", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
+    <View style={{ backgroundColor: colors.greenPale, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
       <Text style={{ color: colors.green, fontWeight: "700" }}>{label}</Text>
     </View>
   );

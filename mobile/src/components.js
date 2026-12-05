@@ -10,10 +10,10 @@ export function Text({ style, ...props }) {
   return <RNText {...props} style={[style, { fontFamily, fontWeight: "normal" }]} />;
 }
 
-// A round pale-green circle around an emoji, like the category icons in the mockup.
-export function IconBubble({ children, size = 40, dim }) {
+// A round white circle with a coloured ring around an emoji, like the category icons in the mockup.
+export function IconBubble({ children, size = 40, color = colors.greenMid, dim }) {
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.greenPale, alignItems: "center", justifyContent: "center", opacity: dim ? 0.6 : 1 }}>
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: "white", borderWidth: 2.5, borderColor: dim ? colors.grey : color, alignItems: "center", justifyContent: "center", shadowColor: "#18265d", shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 }}>
       <RNText style={{ fontSize: size * 0.5 }}>{children}</RNText>
     </View>
   );

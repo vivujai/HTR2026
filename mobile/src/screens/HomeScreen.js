@@ -48,7 +48,7 @@ export default function HomeScreen({ userId, stats, version, reload }) {
       <Card title="Badges">
         {(stats?.badges || []).map((b) => (
           <View key={b.id} style={styles.listRow}>
-            <IconBubble dim={!b.unlocked}>{b.unlocked ? "🏅" : "🔒"}</IconBubble>
+            <IconBubble color={colors.amber} dim={!b.unlocked}>{b.unlocked ? "🏅" : "🔒"}</IconBubble>
             <View style={styles.grow}>
               <Text style={[styles.text, { fontWeight: "600" }]}>{b.name}</Text>
               <Text style={styles.small}>{b.how}</Text>
@@ -63,7 +63,7 @@ export default function HomeScreen({ userId, stats, version, reload }) {
           const m = MODES[r.action];
           return (
             <View key={i} style={styles.listRow}>
-              <IconBubble>{m.emoji}</IconBubble>
+              <IconBubble color={m.color}>{m.emoji}</IconBubble>
               <View style={styles.grow}>
                 <Text style={styles.text}>{m.trip ? `${m.label}, ${r.km} km` : m.label}</Text>
                 <Text style={styles.small}>{r.day}</Text>
@@ -128,7 +128,7 @@ function Stat({ value, label }) {
   return (
     <View style={{ flex: 1, alignItems: "center" }}>
       <Text style={{ fontSize: 28, fontWeight: "700", color: colors.green }}>{value}</Text>
-      <Text style={[styles.small, { textAlign: "center" }]}>{label}</Text>
+      <Text style={[styles.caption, { textAlign: "center", fontSize: 10 }]}>{label}</Text>
     </View>
   );
 }
