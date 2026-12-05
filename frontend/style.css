@@ -16,7 +16,7 @@ header {
 header h1 { margin: 0; font-size: 1.4rem; }
 main {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: 1fr 1fr;
   gap: 16px;
   padding: 16px;
   max-width: 1200px;
@@ -48,6 +48,10 @@ button:hover { background: #e4efe2; }
 .result { min-height: 1.4em; font-weight: 600; color: #2f6b3b; }
 .result.error { color: #b3261e; }
 
+@media (max-width: 760px) {
+  main { grid-template-columns: 1fr; }
+}
+
 /* dashboard */
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
 .stat span { display: block; font-size: 2rem; font-weight: 700; color: #2f6b3b; }
@@ -61,3 +65,9 @@ button:hover { background: #e4efe2; }
 .week-chart .kg { font-size: 0.75rem; color: #2f6b3b; }
 .week-chart .day { font-size: 0.75rem; color: #5a6b5c; margin-top: 2px; }
 #level-text { margin-top: 6px; }
+
+/* zone map */
+.card.wide { grid-column: 1 / -1; }
+#map { height: 420px; border-radius: 8px; }
+.legend { background: white; padding: 6px 10px; border-radius: 6px; line-height: 1.5; font-size: 0.8rem; }
+.legend i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: middle; }

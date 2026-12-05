@@ -104,14 +104,80 @@ async function loadDashboard() {
     .join("");
 }
 
+// ----- zone map -----
+
+let map, zoneLayer, zoneShapes;
+let myZone = null;
+
+// Pale green at 0, deep green at 100.
+function indexColour(index) {
+  const steps = ["#edf5e9", "#c7e3bd", "#98cc8b", "#5fae5c", "#2f8a3f", "#16632a"];
+  return steps[Math.min(steps.length - 1, Math.floor(index / 20))];
+}
+
+async function setupMap() {
+  map = L.map("map").setView([43.46, -79.70], 12);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 18,
+    attribution: "&copy; OpenStreetMap contributors",
+  }).addTo(map);
+  zoneShapes = await (await fetch("/data/zones.geojson")).json();
+  map.fitBounds(L.geoJSON(zoneShapes).getBounds());
+
+  const legend = L.control({ position: "bottomright" });
+  legend.onAdd = () => {
+    const div = L.DomUtil.create("div", "legend");
+    div.innerHTML = "<b>Green Index</b><br>" +
+      [0, 20, 40, 60, 80].map((n) =>
+        `<i style="background:${indexColour(n)}"></i>${n}${n === 80 ? "+" : "–" + (n + 19)}`
+      ).join("<br>");
+    return div;
+  };
+  legend.addTo(map);
+}
+
+async function loadZones() {
+  if (!map) return;
+  const stats = await api("/api/zones");
+  const byName = Object.fromEntries(stats.map((z) => [z.zone, z]));
+  if (zoneLayer) zoneLayer.remove();
+  zoneLayer = L.geoJSON(zoneShapes, {
+    style: (f) => {
+      const mine = f.properties.name === myZone;
+      return {
+        fillColor: indexColour(byName[f.properties.name].green_index),
+        fillOpacity: 0.7,
+        color: mine ? "#0b3d17" : "#ffffff",
+        weight: mine ? 4 : 1.5,
+      };
+    },
+    onEachFeature: (f, layer) => {
+      const z = byName[f.properties.name];
+      layer.bindTooltip(
+        `<b>${z.zone}</b>${z.zone === myZone ? " (your zone)" : ""}<br>` +
+        `Green Index: ${z.green_index}<br>${z.kg_week.toFixed(2)} kg CO2e avoided this week`,
+        { sticky: true }
+      );
+    },
+  }).addTo(map);
+}
+
 // Called on start and after every log.
-function refresh() {
+async function refresh() {
+  const users = await api("/api/users");
+  myZone = (users.find((u) => u.id === userId) || users[0]).zone;
   loadDashboard();
+  loadZones();
 }
 
 async function start() {
   await loadUsers();
   setupLogging();
+  try {
+    await setupMap();
+  } catch (err) {
+    document.getElementById("map").textContent = "Map could not load (no internet?): " + err.message;
+  }
   refresh();
 }
 
