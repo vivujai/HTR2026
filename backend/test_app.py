@@ -101,3 +101,15 @@ def test_whatif_endpoint(tmp_path):
     r = c.get("/api/whatif?pct=20").get_json()
     assert r["after_kg"] > r["before_kg"]
     assert c.get("/api/whatif?pct=abc").status_code == 400
+
+
+def test_excel_export(tmp_path):
+    from io import BytesIO
+    from openpyxl import load_workbook
+    c = make_client(tmp_path)
+    c.post("/api/log", json={"action": "bus", "km": 6})
+    r = c.get("/api/export.xlsx")
+    assert r.status_code == 200
+    wb = load_workbook(BytesIO(r.data))
+    assert wb["Logs"].max_row == 2 and wb["Logs"]["D2"].value == "bus"
+    assert wb["Factors"]["A2"].value == "gasoline_kg_co2_per_l" and wb["Factors"]["B2"].value == 2.29

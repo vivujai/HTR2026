@@ -8,7 +8,7 @@ import sqlite3
 from datetime import date, timedelta
 from pathlib import Path
 
-from flask import Flask, g, jsonify, request, send_from_directory
+from flask import Flask, Response, g, jsonify, request, send_from_directory
 
 import impact
 import simulate
@@ -275,6 +275,20 @@ def what_if():
     bus_kms = [r[0] for r in db().execute(
         "SELECT km FROM actions WHERE action = 'bus' AND day >= ?", (week_start(),))]
     return jsonify(simulate.what_if_more_bus(week_total, bus_kms, pct))
+
+
+@app.get("/api/export.xlsx")
+def export_excel():
+    """Download all logs and the factors sheet as an Excel file."""
+    import export  # imported here so the rest of the app runs even without openpyxl
+    rows = db().execute("""
+        SELECT a.day, u.name, u.zone, a.action, a.km, a.kg_avoided
+        FROM actions a JOIN users u ON u.id = a.user_id ORDER BY a.day, a.id""").fetchall()
+    return Response(
+        export.build_workbook([dict(r) for r in rows]),
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename=canopyquest.xlsx"},
+    )
 
 
 @app.get("/api/zones")

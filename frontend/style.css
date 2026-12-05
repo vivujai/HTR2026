@@ -116,3 +116,5 @@ button:hover { background: #e4efe2; }
 
 /* 3D zone view */
 #zone3d { height: 420px; border-radius: 8px; overflow: hidden; }
+
+.download { color: #2f6b3b; font-weight: 600; }
