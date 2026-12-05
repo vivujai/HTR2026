@@ -24,3 +24,10 @@ pip install -r requirements.txt
 ```
 
 Team rules: merge to `main` only when the app still runs, and demo from `main`.
+
+## Run the impact tests
+
+```bash
+cd backend
+pytest
+```
