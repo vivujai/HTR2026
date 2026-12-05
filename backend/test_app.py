@@ -93,3 +93,11 @@ def test_challenge_counts_zone_team(tmp_path):
     ch = c.get("/api/challenge/1").get_json()
     assert ch["done"] == 2 and ch["goal"] == 25
     assert ch["leader"] == "Zone 1 - Bronte" and ch["kg_behind_leader"] > 0
+
+
+def test_whatif_endpoint(tmp_path):
+    c = make_client(tmp_path)
+    c.post("/api/log", json={"action": "bus", "km": 6})
+    r = c.get("/api/whatif?pct=20").get_json()
+    assert r["after_kg"] > r["before_kg"]
+    assert c.get("/api/whatif?pct=abc").status_code == 400

@@ -297,12 +297,27 @@ async function loadChallenge() {
       : `Your zone leads Oakville this week with ${c.kg_week.toFixed(1)} kg CO2e avoided!`;
 }
 
+// ----- what-if slider -----
+
+async function loadWhatIf() {
+  const pct = document.getElementById("whatif-pct").value;
+  document.getElementById("whatif-label").textContent = pct;
+  const w = await api(`/api/whatif?pct=${pct}`);
+  const max = Math.max(w.after_kg, 0.1);
+  document.getElementById("whatif-before").style.width = `${(w.before_kg / max) * 100}%`;
+  document.getElementById("whatif-after").style.width = `${(w.after_kg / max) * 100}%`;
+  document.getElementById("whatif-before-kg").textContent = `${w.before_kg.toFixed(1)} kg`;
+  document.getElementById("whatif-after-kg").textContent =
+    `${w.after_kg.toFixed(1)} kg (+${w.extra_kg.toFixed(1)})`;
+}
+
 // Called on start and after every log.
 async function refresh() {
   const users = await api("/api/users");
   myZone = (users.find((u) => u.id === userId) || users[0]).zone;
   loadDashboard();
   loadChallenge();
+  loadWhatIf();
   loadZones();
 }
 
@@ -310,6 +325,7 @@ async function start() {
   await loadUsers();
   setupLogging();
   setupScan();
+  document.getElementById("whatif-pct").oninput = loadWhatIf;
   try {
     await setupMap();
   } catch (err) {

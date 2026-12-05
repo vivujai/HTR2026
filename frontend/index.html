@@ -68,6 +68,17 @@
       <p id="challenge-race" class="hint"></p>
     </section>
 
+    <section id="whatif" class="card wide">
+      <h2>What if more students took the bus?</h2>
+      <label for="whatif-pct">If <b id="whatif-label">20</b>% more bus trips were taken this week:</label>
+      <input id="whatif-pct" type="range" min="0" max="100" step="5" value="20">
+      <div class="whatif-bars">
+        <div><span>Now</span><div class="whatif-track"><div id="whatif-before" class="whatif-bar now"></div></div><b id="whatif-before-kg"></b></div>
+        <div><span>What if</span><div class="whatif-track"><div id="whatif-after" class="whatif-bar"></div></div><b id="whatif-after-kg"></b></div>
+      </div>
+      <p class="hint">Estimated: repeats this week's logged bus trips through the same impact calculator. All users, last 7 days.</p>
+    </section>
+
     <section id="zones" class="card wide">
       <h2>Oakville zones: Green Index this week</h2>
       <p class="hint">Green Index = kg CO2e avoided in the zone in the last 7 days, out of a 20 kg weekly target. Your zone has the thick outline. Click a zone to see its tree estimates. Zones are approximate demo areas.</p>

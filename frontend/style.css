@@ -105,3 +105,11 @@ button:hover { background: #e4efe2; }
 .challenge-bar { height: 18px; background: #e4efe2; border-radius: 9px; overflow: hidden; }
 #challenge-fill { height: 100%; width: 0; background: linear-gradient(90deg, #8cc97e, #2f8a3f); transition: width 0.5s; }
 #challenge-race { margin-top: 8px; }
+
+/* what-if slider */
+#whatif-pct { width: 100%; max-width: 420px; display: block; margin: 8px 0 12px; }
+.whatif-bars > div { display: grid; grid-template-columns: 70px 1fr 140px; align-items: center; gap: 10px; margin: 6px 0; }
+.whatif-track { background: #e4efe2; border-radius: 6px; height: 22px; overflow: hidden; }
+.whatif-bar { height: 100%; background: #2f8a3f; transition: width 0.3s; }
+.whatif-bar.now { background: #98cc8b; }
+#whatif .hint { margin-top: 10px; }

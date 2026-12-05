@@ -11,6 +11,7 @@ from pathlib import Path
 from flask import Flask, g, jsonify, request, send_from_directory
 
 import impact
+import simulate
 
 ROOT = Path(__file__).resolve().parent.parent
 DB_FILE = Path(__file__).resolve().parent / "canopy.db"
@@ -259,6 +260,21 @@ def challenge(user_id):
     return jsonify(zone=user["zone"], done=done, goal=CHALLENGE_GOAL,
                    kg_week=mine["kg_week"], leader=zones[0]["zone"],
                    kg_behind_leader=round(zones[0]["kg_week"] - mine["kg_week"], 2))
+
+
+@app.get("/api/whatif")
+def what_if():
+    """Weekly CO2e avoided (all users) if X% more bus trips were taken. ?pct=20"""
+    try:
+        pct = float(request.args.get("pct", 20))
+    except ValueError:
+        return jsonify(error="pct must be a number"), 400
+    pct = min(200, max(0, pct))
+    week_total = db().execute("SELECT COALESCE(SUM(kg_avoided), 0) FROM actions WHERE day >= ?",
+                              (week_start(),)).fetchone()[0]
+    bus_kms = [r[0] for r in db().execute(
+        "SELECT km FROM actions WHERE action = 'bus' AND day >= ?", (week_start(),))]
+    return jsonify(simulate.what_if_more_bus(week_total, bus_kms, pct))
 
 
 @app.get("/api/zones")
