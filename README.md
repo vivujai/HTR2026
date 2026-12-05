@@ -10,7 +10,6 @@ The plan, task list and sources live in the team's organizer doc. Tasks are trac
 |---|---|
 | `backend/` | Flask API (`app.py`), impact engine (`impact.py`), tests, SQLite database |
 | `frontend/` | Plain HTML, CSS and JS pages (logging screen, dashboard, zone map) |
-| `mobile/` | React Native app (Expo): the same four tabs as a native phone app |
 | `data/` | `factors.csv` (every impact number with its source) and zone map data |
 | `notebooks/` | Charts and scratch work for the pitch |
 | `docs/` | Pitch and 90-second demo script (`docs/pitch.md`) |
@@ -78,22 +77,6 @@ CanopyQuest is a mobile web app: four tabs (Home, Map, Team, Profile) and a top 
 
 On the phone, **Scan pass or receipt** opens the phone's camera. The live webcam button only works on the laptop itself, because browsers only allow a live camera on `localhost` or HTTPS.
 `--phone` turns Flask's debug mode off on purpose, so its debugger is never reachable from other devices.
-
-## Native phone app (React Native + Expo)
-
-`mobile/` is the same app rebuilt in React Native: top bar, then Home, Map, Team and Profile tabs. It talks to the same Flask server.
-
-1. On the laptop, run `python app.py --phone` in `backend/` (same Wi-Fi as the phone).
-2. Install Node.js 20 or newer, then:
-   ```bash
-   cd mobile
-   npm install
-   npx expo start
-   ```
-3. Install **Expo Go** on the phone and scan the QR code (iPhone: with the Camera app). Expo Go must support SDK 58, so update it from the store first.
-4. In the app, type the laptop's address, for example `192.168.1.42:5000`, and tap Connect. Change it later in Profile > Settings.
-
-The map and 3D view are web pages (`frontend/map-embed.html`, `frontend/view3d-embed.html`) shown inside the app, so they need internet for map tiles and Three.js. If the QR code does not connect, try `npx expo start --tunnel`.
 
 ## API
 
