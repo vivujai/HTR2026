@@ -87,11 +87,26 @@
         <div id="zone-card" class="zone-card"></div>
       </div>
     </section>
+
+    <section id="view3d" class="card wide">
+      <h2>3D zone view</h2>
+      <p class="hint">Block height and colour = Green Index this week. Drag to spin, scroll to zoom. The bus sits on your zone.</p>
+      <div id="zone3d"></div>
+    </section>
   </main>
 
   <div id="toast" class="toast" role="status"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="app.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="zone3d.js"></script>
 </body>
 </html>

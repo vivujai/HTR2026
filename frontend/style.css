@@ -113,3 +113,6 @@ button:hover { background: #e4efe2; }
 .whatif-bar { height: 100%; background: #2f8a3f; transition: width 0.3s; }
 .whatif-bar.now { background: #98cc8b; }
 #whatif .hint { margin-top: 10px; }
+
+/* 3D zone view */
+#zone3d { height: 420px; border-radius: 8px; overflow: hidden; }

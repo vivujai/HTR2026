@@ -319,6 +319,7 @@ async function refresh() {
   loadChallenge();
   loadWhatIf();
   loadZones();
+  if (window.update3d) window.update3d(myZone);
 }
 
 async function start() {
