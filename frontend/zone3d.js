@@ -2,6 +2,7 @@
 // Three.js loads from the CDN (see the importmap in index.html).
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const box = document.getElementById("zone3d");
 const scene = new THREE.Scene();
@@ -84,7 +85,18 @@ for (const x of [-180, 180]) {
 bus.scale.setScalar(3);
 scene.add(bus);
 
-export { scene, THREE };
+// CAD bike rack (frontend/models/bike_rack.glb), parked next to the bus.
+// Real size is about 2 m long, so it is scaled up 700x to be seen from above Oakville.
+let bikeRack = null;
+new GLTFLoader().load("models/bike_rack.glb", (gltf) => {
+  bikeRack = gltf.scene;
+  bikeRack.scale.setScalar(700);
+  bikeRack.traverse((part) => {
+    if (part.isMesh) part.material = new THREE.MeshLambertMaterial({ color: "#2b3038" });
+  });
+  scene.add(bikeRack);
+  if (bus.position.lengthSq() > 0) bikeRack.position.copy(bus.position).add(new THREE.Vector3(0, 0, 1300));
+});
 
 // Called by app.js after every log.
 window.update3d = async function (myZone) {
@@ -100,6 +112,7 @@ window.update3d = async function (myZone) {
   }
   const top = zoneTop(myZone);
   if (top) bus.position.copy(top);
+  if (top && bikeRack) bikeRack.position.copy(top).add(new THREE.Vector3(0, 0, 1300));
   window.dispatchEvent(new Event("zones3d-updated"));
 };
 
