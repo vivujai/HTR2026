@@ -76,7 +76,7 @@ function showTab() {
     setTimeout(() => {
       if (map) {
         map.invalidateSize();
-        if (!mapFitted && zoneShapes) map.fitBounds(L.geoJSON(zoneShapes).getBounds()); // first look: frame Oakville
+        if (!mapFitted && zoneShapes) map.fitBounds(L.geoJSON(zoneShapes).getBounds()); // first look: frame the GTA
         mapFitted = true;
       }
       window.dispatchEvent(new Event("resize"));
@@ -250,7 +250,7 @@ async function loadDashboard() {
 // ----- zone map -----
 
 let map, zoneLayer, zoneShapes;
-let mapFitted = false; // the map can only frame Oakville once its tab is visible
+let mapFitted = false; // the map can only frame the GTA once its tab is visible
 let myZone = null;
 let selectedZone = null; // zone shown in the zone card (defaults to your zone)
 let zoneStats = {};
@@ -259,26 +259,33 @@ function bigNumber(n) {
   return n >= 1e6 ? `${(n / 1e6).toFixed(0)} million` : n.toLocaleString();
 }
 
+let greenYear = null; // StatCan year shown on the map (defaults to the latest)
+
 function showZoneCard() {
   const z = zoneStats[selectedZone || myZone];
   if (!z) return;
+  const years = Object.keys(z.green_pct_by_year);
   document.getElementById("zone-card").innerHTML = `
-    <h3>${z.zone}${z.zone === myZone ? " (your zone)" : ""}</h3>
-    <p><b>Green Index ${z.green_index}</b><br>${z.kg_week.toFixed(2)} kg CO2e avoided this week</p>
-    <p>🌳 Tree canopy: <b>${z.canopy_pct}%</b></p>
-    <p>🌡️ About <b>${z.cooling_c.toFixed(1)} °C</b> cooler air thanks to its trees</p>
-    <p>💧 About <b>${bigNumber(z.stormwater_l)} litres</b> of rain caught by the canopy per rainy season</p>
-    <p class="hint">All estimated. Canopy % is a team estimate from Oakville's 2006 urban forest study. Cooling: 0.3 °C per 10% canopy (WRI). Rain: 66 L per m² of canopy (USGS).</p>`;
+    <h3>${esc(z.zone)}${z.zone === myZone ? " (your zone)" : ""}</h3>
+    <p>🌳 <b>${z.green_pct_by_year[greenYear]}% green</b> land in ${greenYear}, average NDVI ${z.ndvi.toFixed(2)} (${z.greenness_year})</p>
+    <p class="trend">${years.map((y) => `${y}: ${z.green_pct_by_year[y]}%`).join(" · ")}</p>
+    <p><b>Green Index ${z.green_index}</b><br>${z.kg_week.toFixed(2)} kg CO2e avoided this week by CanopyQuest users</p>
+    <p>🌡️ Up to about <b>${z.cooling_c.toFixed(1)} °C</b> cooler air from its green cover</p>
+    <p>💧 Up to about <b>${bigNumber(z.stormwater_l)} litres</b> of rain caught per rainy season</p>
+    <p class="hint">Greenness: Statistics Canada, Table 38-10-0149-01, for the ${esc(z.population_centre)} population centre
+      (share of land with summer NDVI of 0.5 or more, from MODIS satellite images). Cities in the same population centre share one value.
+      Cooling (0.3 °C per 10% canopy, WRI) and rain (66 L per m² of canopy, USGS) are tree-canopy factors applied to all green land, so they run high.</p>`;
 }
 
-// Pale green at 0, deep green at 100.
-function indexColour(index) {
+// % of land classed green, in 10-point bands: pale under 40%, deep green at 80% and up.
+function greenColour(pct) {
   const steps = ["#edf5e9", "#c7e3bd", "#98cc8b", "#5fae5c", "#2f8a3f", "#16632a"];
-  return steps[Math.min(steps.length - 1, Math.floor(index / 20))];
+  return steps[Math.max(0, Math.min(steps.length - 1, Math.floor((pct - 30) / 10)))];
 }
+window.greenColour = greenColour; // used by zone3d.js
 
 async function setupMap() {
-  map = L.map("map").setView([43.46, -79.70], 12);
+  map = L.map("map").setView([43.65, -79.55], 9);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 18,
     attribution: "&copy; OpenStreetMap contributors",
@@ -289,9 +296,9 @@ async function setupMap() {
   const legend = L.control({ position: "bottomright" });
   legend.onAdd = () => {
     const div = L.DomUtil.create("div", "legend");
-    div.innerHTML = "<b>Green Index</b><br>" +
-      [0, 20, 40, 60, 80].map((n) =>
-        `<i style="background:${indexColour(n)}"></i>${n}${n === 80 ? "+" : "–" + (n + 19)}`
+    div.innerHTML = "<b>% green land</b><br>" +
+      [30, 40, 50, 60, 70, 80].map((n) =>
+        `<i style="background:${greenColour(n)}"></i>${n === 30 ? "under 40" : n === 80 ? "80+" : `${n}–${n + 9}`}`
       ).join("<br>");
     return div;
   };
@@ -303,13 +310,21 @@ async function loadZones() {
   const stats = await api("/api/zones");
   const byName = Object.fromEntries(stats.map((z) => [z.zone, z]));
   zoneStats = byName;
+  const yearSelect = document.getElementById("green-year");
+  if (!greenYear) {
+    const years = Object.keys(stats[0].green_pct_by_year);
+    greenYear = years[years.length - 1];
+    yearSelect.innerHTML = years.map((y) => `<option>${y}</option>`).join("");
+    yearSelect.value = greenYear;
+    yearSelect.onchange = () => { greenYear = yearSelect.value; loadZones(); };
+  }
   showZoneCard();
   if (zoneLayer) zoneLayer.remove();
   zoneLayer = L.geoJSON(zoneShapes, {
     style: (f) => {
       const mine = f.properties.name === myZone;
       return {
-        fillColor: indexColour(byName[f.properties.name].green_index),
+        fillColor: greenColour(byName[f.properties.name].green_pct_by_year[greenYear]),
         fillOpacity: 0.7,
         color: mine ? "#0b3d17" : "#ffffff",
         weight: mine ? 4 : 1.5,
@@ -318,8 +333,8 @@ async function loadZones() {
     onEachFeature: (f, layer) => {
       const z = byName[f.properties.name];
       layer.bindTooltip(
-        `<b>${z.zone}</b>${z.zone === myZone ? " (your zone)" : ""}<br>` +
-        `Green Index: ${z.green_index}<br>${z.kg_week.toFixed(2)} kg CO2e avoided this week`,
+        `<b>${esc(z.zone)}</b>${z.zone === myZone ? " (your zone)" : ""}<br>` +
+        `${z.green_pct_by_year[greenYear]}% green land (${greenYear})<br>Green Index ${z.green_index}: ${z.kg_week.toFixed(2)} kg CO2e this week`,
         { sticky: true }
       );
       layer.on("click", () => {
@@ -342,7 +357,7 @@ async function loadChallenge() {
   document.getElementById("challenge-race").textContent =
     c.kg_behind_leader > 0
       ? `Your zone is ${c.kg_behind_leader.toFixed(1)} kg CO2e behind ${c.leader} this week.`
-      : `Your zone leads Oakville this week with ${c.kg_week.toFixed(1)} kg CO2e avoided!`;
+      : `Your zone leads the GTA this week with ${c.kg_week.toFixed(1)} kg CO2e avoided!`;
 }
 
 // ----- what-if slider -----

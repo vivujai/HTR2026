@@ -167,6 +167,8 @@ input, select { font: inherit; padding: 10px; border: 1px solid #c9d6c8; border-
 .legend i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: middle; }
 .zone-card h3 { margin-top: 0; }
 .zone-card p { margin: 8px 0; }
+.zone-card .trend { font-size: 0.85rem; color: var(--text-soft); }
+.year-pick { display: block; margin: 6px 0; }
 #zone3d { height: 50vh; min-height: 280px; border-radius: 12px; overflow: hidden; touch-action: none; }
 
 /* team */

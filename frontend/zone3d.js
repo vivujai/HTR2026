@@ -1,4 +1,4 @@
-// 3D zone view: each Oakville zone is a block, taller when its Green Index is higher.
+// 3D zone view: each GTA city is a block. Colour = % green land (StatCan), height = Green Index (CO2e this week).
 // Three.js loads from the CDN (see the importmap in index.html).
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -8,8 +8,8 @@ const box = document.getElementById("zone3d");
 const scene = new THREE.Scene();
 scene.background = new THREE.Color("#eaf3ff");
 
-const camera = new THREE.PerspectiveCamera(45, box.clientWidth / box.clientHeight, 1, 50000);
-camera.position.set(0, 17000, 10000);
+const camera = new THREE.PerspectiveCamera(45, box.clientWidth / box.clientHeight, 10, 600000);
+camera.position.set(0, 150000, 100000);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(window.devicePixelRatio);
@@ -21,19 +21,19 @@ controls.enableDamping = true;
 
 scene.add(new THREE.HemisphereLight("#ffffff", "#7a9a7a", 2));
 const sun = new THREE.DirectionalLight("#ffffff", 1.5);
-sun.position.set(3000, 8000, 2000);
+sun.position.set(30000, 80000, 20000);
 scene.add(sun);
 
-// Ground plane, a little bigger than Oakville.
+// Ground plane, a little bigger than the GTA.
 const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(20000, 20000),
+  new THREE.PlaneGeometry(200000, 200000),
   new THREE.MeshLambertMaterial({ color: "#d8e6d3" })
 );
 ground.rotation.x = -Math.PI / 2;
 scene.add(ground);
 
-// Turn [lng, lat] into metres around the middle of Oakville. x = east, z = south.
-const CENTER = [-79.70, 43.465];
+// Turn [lng, lat] into metres around the middle of the GTA. x = east, z = south.
+const CENTER = [-79.62, 43.58];
 const M_PER_LNG = 111320 * Math.cos((CENTER[1] * Math.PI) / 180);
 const M_PER_LAT = 110540;
 function toXZ([lng, lat]) {
@@ -82,20 +82,20 @@ for (const x of [-180, 180]) {
     bus.add(wheel);
   }
 }
-bus.scale.setScalar(3);
+bus.scale.setScalar(12); // a city is ~20 km across, so the models are scaled up a lot to be seen
 scene.add(bus);
 
 // CAD bike rack (frontend/models/bike_rack.glb), parked next to the bus.
-// Real size is about 2 m long, so it is scaled up 700x to be seen from above Oakville.
+// Real size is about 2 m long, so it is scaled up 2800x to be seen from above the GTA.
 let bikeRack = null;
 new GLTFLoader().load("models/bike_rack.glb", (gltf) => {
   bikeRack = gltf.scene;
-  bikeRack.scale.setScalar(700);
+  bikeRack.scale.setScalar(2800);
   bikeRack.traverse((part) => {
     if (part.isMesh) part.material = new THREE.MeshLambertMaterial({ color: "#2b3038" });
   });
   scene.add(bikeRack);
-  if (bus.position.lengthSq() > 0) bikeRack.position.copy(bus.position).add(new THREE.Vector3(0, 0, 1300));
+  if (bus.position.lengthSq() > 0) bikeRack.position.copy(bus.position).add(new THREE.Vector3(0, 0, 5000));
 });
 
 // Called by app.js after every log.
@@ -107,12 +107,12 @@ window.update3d = async function (myZone) {
   const stats = await (await fetch("/api/zones")).json();
   for (const z of stats) {
     const mesh = blocks[z.zone];
-    mesh.scale.y = 80 + z.green_index * 25; // height in metres: 80 m at 0, 2580 m at 100
-    mesh.material.color.set(window.indexColour(z.green_index));
+    mesh.scale.y = 300 + z.green_index * 100; // height in metres: 300 m at 0, 10.3 km at 100
+    mesh.material.color.set(window.greenColour(z.green_pct));
   }
   const top = zoneTop(myZone);
   if (top) bus.position.copy(top);
-  if (top && bikeRack) bikeRack.position.copy(top).add(new THREE.Vector3(0, 0, 1300));
+  if (top && bikeRack) bikeRack.position.copy(top).add(new THREE.Vector3(0, 0, 5000));
   window.dispatchEvent(new Event("zones3d-updated"));
 };
 

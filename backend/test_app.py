@@ -74,6 +74,11 @@ def test_zone_estimates(tmp_path):
     c = make_client(tmp_path)
     for z in c.get("/api/zones").get_json():
         assert z["cooling_c"] > 0 and z["stormwater_l"] > 0
+    zones = {z["zone"]: z for z in c.get("/api/zones").get_json()}
+    # Values straight from StatCan table 38-10-0149-01, 2021 column
+    assert zones["Milton"]["green_pct"] == 65.8 and zones["Milton"]["ndvi"] == 0.5383
+    assert zones["Oakville"]["green_pct"] == zones["Toronto"]["green_pct"] == 67.2  # same population centre
+    assert zones["Oakville"]["green_pct_by_year"]["2016"] == 55.4
     # a 1 km x 1 km square at Oakville's latitude is about 1,000,000 m2
     lat = 43.45
     side = 1000 / 110_540
@@ -84,15 +89,15 @@ def test_zone_estimates(tmp_path):
 
 def test_challenge_counts_zone_team(tmp_path):
     c = make_client(tmp_path)
-    friend = c.post("/api/users", json={"name": "Friend", "zone": "Zone 3 - Old Oakville"}).get_json()
-    rival = c.post("/api/users", json={"name": "Rival", "zone": "Zone 1 - Bronte"}).get_json()
+    friend = c.post("/api/users", json={"name": "Friend", "zone": "Oakville"}).get_json()
+    rival = c.post("/api/users", json={"name": "Rival", "zone": "Burlington"}).get_json()
     c.post("/api/log", json={"user_id": 1, "action": "bus", "km": 6})
     c.post("/api/log", json={"user_id": friend["id"], "action": "walk", "km": 1})
     c.post("/api/log", json={"user_id": friend["id"], "action": "car", "km": 9})
     c.post("/api/log", json={"user_id": rival["id"], "action": "bike", "km": 20})
     ch = c.get("/api/challenge/1").get_json()
     assert ch["done"] == 2 and ch["goal"] == 25
-    assert ch["leader"] == "Zone 1 - Bronte" and ch["kg_behind_leader"] > 0
+    assert ch["leader"] == "Burlington" and ch["kg_behind_leader"] > 0
 
 
 def test_whatif_endpoint(tmp_path):
@@ -133,7 +138,7 @@ def test_profile_keeps_email_and_phone_private(tmp_path):
 
 def test_friends_and_recent_actions(tmp_path):
     c = make_client(tmp_path)
-    friend = c.post("/api/users", json={"name": "Sam", "zone": "Zone 1 - Bronte"}).get_json()
+    friend = c.post("/api/users", json={"name": "Sam", "zone": "Burlington"}).get_json()
     c.post("/api/log", json={"user_id": friend["id"], "action": "bike", "km": 5})
     friends = c.post("/api/friends/1", json={"friend_id": friend["id"]}).get_json()
     assert friends[0]["name"] == "Sam" and friends[0]["streak"] == 1
@@ -154,4 +159,6 @@ def test_old_database_gets_profile_columns(tmp_path):
     canopy.app.config["DB_FILE"] = path
     with canopy.app.app_context():
         canopy.init_db()
-    assert canopy.app.test_client().get("/api/profile/1").get_json()["status"] == ""
+    profile = canopy.app.test_client().get("/api/profile/1").get_json()
+    assert profile["status"] == ""
+    assert profile["zone"] == "Oakville"  # old Oakville neighbourhood zones move to the Oakville city zone

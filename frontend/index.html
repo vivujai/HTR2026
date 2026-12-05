@@ -90,14 +90,15 @@
     <!-- ===== Map ===== -->
     <section class="page" data-page="map" hidden>
       <div class="card">
-        <h2>Oakville zones this week</h2>
-        <p class="hint">Colour = Green Index: kg CO2e avoided in the zone in 7 days, out of a 20 kg target. Your zone has the thick outline. Tap a zone for its tree estimates. Zones are approximate demo areas.</p>
+        <h2>How green is the GTA?</h2>
+        <p class="hint">Colour = share of land that is green in summer, from Statistics Canada satellite data. Your city has the thick outline. Tap a city for its numbers. City outlines are approximate.</p>
+        <label class="year-pick">Year <select id="green-year" aria-label="Greenness year"></select></label>
         <div id="map"></div>
       </div>
       <div id="zone-card" class="card zone-card"></div>
       <div class="card">
         <h2>3D zone view</h2>
-        <p class="hint">Block height and colour = Green Index. Drag to spin, pinch or scroll to zoom. The bus and our CAD bike rack sit on your zone.</p>
+        <p class="hint">Block colour = % green land (StatCan, latest year). Block height = Green Index: CO2e avoided by CanopyQuest users this week. Drag to spin, pinch or scroll to zoom. The bus and our CAD bike rack sit on your zone.</p>
         <div id="zone3d"></div>
       </div>
     </section>

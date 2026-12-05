@@ -2,6 +2,7 @@
 
 Run from the backend folder:  python app.py   then open http://localhost:5000
 """
+import csv
 import json
 import math
 import os
@@ -20,6 +21,8 @@ DB_FILE = Path(os.environ.get("CANOPY_DB", Path(__file__).resolve().parent / "ca
 ZONES_FILE = ROOT / "data" / "zones.geojson"
 ZONE_SHAPES = json.loads(ZONES_FILE.read_text())["features"]
 ZONES = [f["properties"]["name"] for f in ZONE_SHAPES]
+HOME_ZONE = "Oakville"  # new users start here
+GREENNESS_FILE = ROOT / "data" / "statcan_greenness_38100149.csv"
 LEVEL_KG = 5  # game setting: one level per 5 kg CO2e avoided
 CHALLENGE_GOAL = 25  # game setting: car-free actions a zone needs in 7 days
 
@@ -84,29 +87,57 @@ def init_db():
         if col not in have:
             conn.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT NOT NULL DEFAULT ''")
     if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
-        conn.execute("INSERT INTO users (name, zone) VALUES (?, ?)", ("You", ZONES[2]))
+        conn.execute("INSERT INTO users (name, zone) VALUES (?, ?)", ("You", HOME_ZONE))
+    # Databases from before the GTA city zones used Oakville neighbourhoods ("Zone 3 - Old Oakville").
+    conn.execute(f"UPDATE users SET zone = ? WHERE zone NOT IN ({','.join('?' * len(ZONES))})",
+                 (HOME_ZONE, *ZONES))
     conn.commit()
 
 
 # ---------- helpers ----------
 
 def area_m2(ring):
-    """Area of a [lng, lat] polygon ring in square metres (flat-earth shortcut, fine for a town)."""
+    """Area of a [lng, lat] polygon ring in square metres (flat-earth shortcut, fine at city scale)."""
     lat0 = math.radians(sum(p[1] for p in ring) / len(ring))
     pts = [(p[0] * 111_320 * math.cos(lat0), p[1] * 110_540) for p in ring]
     return abs(sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(pts, pts[1:]))) / 2
 
 
+def load_greenness(path=GREENNESS_FILE):
+    """StatCan table 38-10-0149-01: {population centre: {"green_pct": {year: %}, "ndvi": {year: index}}}."""
+    with open(path, encoding="utf-8-sig") as f:
+        rows = list(csv.reader(f))
+    header = next(r for r in rows if r and r[0] == "Geography 5")
+    years = header[2:]
+    half = len(years) // 2  # first half: % green, second half: average NDVI
+    out = {}
+    for r in rows:
+        if len(r) == len(header) and r[0] not in ("", "Geography 5"):
+            out[r[0]] = {"green_pct": {int(y): float(v) for y, v in zip(years[:half], r[2:2 + half])},
+                         "ndvi": {int(y): float(v) for y, v in zip(years[half:], r[2 + half:])}}
+    return out
+
+
+GREENNESS = load_greenness()
+
+
 def zone_estimates():
-    """Canopy %, cooling and stormwater for each zone, from zones.geojson and factors.csv."""
+    """StatCan greenness for each zone (via its population centre), plus cooling and stormwater from it."""
     out = {}
     for f in ZONE_SHAPES:
-        pct = f["properties"]["canopy_pct"]
-        canopy_m2 = area_m2(f["geometry"]["coordinates"][0]) * pct / 100
+        centre = f["properties"]["population_centre"]
+        g = GREENNESS[centre]
+        year = max(g["green_pct"])
+        pct = g["green_pct"][year]
+        green_m2 = area_m2(f["geometry"]["coordinates"][0]) * pct / 100
         out[f["properties"]["name"]] = {
-            "canopy_pct": pct,
+            "population_centre": centre,
+            "greenness_year": year,
+            "green_pct": pct,
+            "ndvi": g["ndvi"][year],
+            "green_pct_by_year": g["green_pct"],
             "cooling_c": impact.cooling_c(pct),
-            "stormwater_l": impact.stormwater_l(canopy_m2),
+            "stormwater_l": impact.stormwater_l(green_m2),
         }
     return out
 

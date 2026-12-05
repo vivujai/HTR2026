@@ -9,10 +9,10 @@ from datetime import date, timedelta
 
 import app as canopy
 
-SAMPLE_USERS = [  # name, zone (user 1 "You" is created by init_db in Zone 3)
-    ("Ava (sample)", "Zone 1 - Bronte"),
-    ("Liam (sample)", "Zone 3 - Old Oakville"),
-    ("Noor (sample)", "Zone 5 - River Oaks"),
+SAMPLE_USERS = [  # name, zone (user 1 "You" is created by init_db in Oakville)
+    ("Ava (sample)", "Burlington"),
+    ("Liam (sample)", "Oakville"),
+    ("Noor (sample)", "Milton"),
 ]
 
 # user_id, days ago, action, km

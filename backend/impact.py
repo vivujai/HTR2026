@@ -65,11 +65,11 @@ def green_index(zone_kg_this_week, factors=FACTORS):
     return round(min(100, max(0, score)))
 
 
-def cooling_c(canopy_pct, factors=FACTORS):
-    """Estimated air cooling (deg C) from a zone's tree canopy."""
-    return round(canopy_pct / 10 * factors["cooling_c_per_10pct_canopy"], 2)
+def cooling_c(green_pct, factors=FACTORS):
+    """Estimated air cooling (deg C) from a zone's green cover (the factor is for tree canopy, so this runs high)."""
+    return round(green_pct / 10 * factors["cooling_c_per_10pct_canopy"], 2)
 
 
-def stormwater_l(canopy_m2, factors=FACTORS):
-    """Estimated litres of rain the canopy catches (per rainfall season, see factors.csv)."""
-    return round(canopy_m2 * factors["stormwater_l_per_m2_canopy"])
+def stormwater_l(green_m2, factors=FACTORS):
+    """Estimated litres of rain caught by green cover (per rainfall season; factor is for tree canopy, see factors.csv)."""
+    return round(green_m2 * factors["stormwater_l_per_m2_canopy"])

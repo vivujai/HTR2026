@@ -1,6 +1,6 @@
 # CanopyQuest
 
-An eco-habit tracker for Oakville, built at Hack The Ridge 2026. Log a bus, bike or walk trip, a refill or a car-free errand, and watch your neighbourhood's CO2e avoided, car-free streak and Green Index climb on a zone map.
+An eco-habit tracker for Oakville and the GTA, built at Hack The Ridge 2026. Log a bus, bike or walk trip, a refill or a car-free errand, and watch your city's CO2e avoided, car-free streak and Green Index climb. The map shows how green each GTA city is, from Statistics Canada satellite data.
 
 The plan, task list and sources live in the team's organizer doc. Tasks are tracked as GitHub issues (labels P0/P1/P2 and FE/BE/CV/DR).
 
@@ -10,7 +10,7 @@ The plan, task list and sources live in the team's organizer doc. Tasks are trac
 |---|---|
 | `backend/` | Flask API (`app.py`), impact engine (`impact.py`), tests, SQLite database |
 | `frontend/` | Plain HTML, CSS and JS pages (logging screen, dashboard, zone map) |
-| `data/` | `factors.csv` (every impact number with its source) and zone map data |
+| `data/` | `factors.csv` (every impact number with its source), `statcan_greenness_38100149.csv` (StatCan urban greenness) and the city zone map |
 | `notebooks/` | Charts and scratch work for the pitch |
 | `docs/` | Pitch and 90-second demo script (`docs/pitch.md`) |
 
@@ -84,7 +84,7 @@ On the phone, **Scan pass or receipt** opens the phone's camera. The live webcam
 |---|---|---|
 | GET | `/api/meta` | Action types and zone names |
 | GET | `/api/users` | All users |
-| POST | `/api/users` | Add a user: `{"name": "Ava", "zone": "Zone 1 - Bronte"}` |
+| POST | `/api/users` | Add a user: `{"name": "Ava", "zone": "Burlington"}` |
 | POST | `/api/log` | Log an action: `{"user_id": 1, "action": "bus", "km": 6}` (optional `"day": "2026-12-05"`) |
 | GET | `/api/stats/<user_id>` | CO2e avoided, car-free streak, level, last 7 days |
 | GET | `/api/leaderboard` | Users and zones ranked by CO2e avoided this week |
@@ -92,6 +92,14 @@ On the phone, **Scan pass or receipt** opens the phone's camera. The live webcam
 | GET | `/api/whatif?pct=20` | Weekly CO2e if 20% more bus trips were taken |
 | POST | `/api/scan` | Read a pass or receipt photo (`image` field) |
 | GET | `/api/export.xlsx` | Excel file with all logs and factors |
-| GET | `/api/zones` | Each zone's CO2e this week and Green Index (0 to 100) |
+| GET | `/api/zones` | Each zone's StatCan greenness (% green land by year, NDVI), CO2e this week and Green Index (0 to 100) |
 
-Actions: `bus`, `go_train`, `bike`, `walk`, `car`, `refill`, `errand`. Zones are approximate demo areas in `data/zones.geojson`, not official ward boundaries.
+Actions: `bus`, `go_train`, `bike`, `walk`, `car`, `refill`, `errand`. Zones are GTA cities in `data/zones.geojson`, made by `backend/make_zones.py`. The outlines are approximate, not official boundaries.
+
+## Greenness data
+
+The map colours come from Statistics Canada, [Table 38-10-0149-01](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3810014901): urban greenness and NDVI by population centre, 2016 to 2021. Greenness is the share of land with a summer NDVI of 0.5 or more, from MODIS satellite images. The CSV is in `data/statcan_greenness_38100149.csv`, as downloaded.
+
+StatCan measures each population centre (built-up area), not each city. Oakville, Toronto, Mississauga, Brampton, Vaughan, Markham, Richmond Hill, Pickering and Ajax are all in the Toronto population centre, so they share its value. Burlington shares Hamilton's and Whitby shares Oshawa's. This grouping is our reading of StatCan's population totals, not a list StatCan publishes.
+
+StatCan archived this table in 2022. It was replaced by [Table 38-10-0158-01](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3810015801), which uses 2021 boundaries and has years up to 2025. Its CSV layout may differ, so check `load_greenness()` in `backend/app.py` before switching.
