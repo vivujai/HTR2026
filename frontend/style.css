@@ -1,0 +1,49 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: #f2f6f1;
+  color: #1d2b1f;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  background: #2f6b3b;
+  color: white;
+}
+header h1 { margin: 0; font-size: 1.4rem; }
+main {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  padding: 16px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.card {
+  background: white;
+  border-radius: 12px;
+  padding: 16px 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+.card h2 { margin-top: 0; font-size: 1.1rem; }
+.hint { color: #5a6b5c; margin-top: -6px; }
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid #b9cbb9;
+  background: #f7faf6;
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+button:hover { background: #e4efe2; }
+.distance { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.distance input { width: 80px; padding: 6px; font: inherit; }
+.chips { display: flex; gap: 4px; }
+.modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.modes button { padding: 14px 8px; font-size: 1rem; }
+.modes .emoji { display: block; font-size: 1.6rem; }
+.result { min-height: 1.4em; font-weight: 600; color: #2f6b3b; }
+.result.error { color: #b3261e; }
