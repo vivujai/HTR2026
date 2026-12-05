@@ -39,6 +39,11 @@ def seed():
         canopy.init_db()
     for name, zone in SAMPLE_USERS:
         client.post("/api/users", json={"name": name, "zone": zone})
+    statuses = {1: "Bus to school all week", 2: "Biking along the lake", 3: "Walking when it's dry", 4: "GO Train to Union"}
+    for user_id, status in statuses.items():
+        client.put(f"/api/profile/{user_id}", json={"status": status})
+    for friend_id in (2, 3):  # "You" starts with two friends
+        client.post("/api/friends/1", json={"friend_id": friend_id})
     for user_id, days_ago, action, km in ACTIONS:
         day = (date.today() - timedelta(days=days_ago)).isoformat()
         r = client.post("/api/log", json={"user_id": user_id, "action": action, "km": km, "day": day})

@@ -4,6 +4,7 @@ Run from the backend folder:  python app.py   then open http://localhost:5000
 """
 import json
 import math
+import re
 import sqlite3
 from datetime import date, timedelta
 from pathlib import Path
@@ -20,6 +21,11 @@ ZONE_SHAPES = json.loads(ZONES_FILE.read_text())["features"]
 ZONES = [f["properties"]["name"] for f in ZONE_SHAPES]
 LEVEL_KG = 5  # game setting: one level per 5 kg CO2e avoided
 CHALLENGE_GOAL = 25  # game setting: car-free actions a zone needs in 7 days
+
+# Profile columns added for the mobile app. Email and phone are private: only /api/profile shows them.
+PROFILE_COLUMNS = ["status", "email", "phone", "avatar"]
+PUBLIC_USER = "id, name, zone, status, avatar"  # safe to show to other users
+MAX_AVATAR_CHARS = 200_000  # a 128 px JPEG data URL is about 10 KB
 
 # Badges: (id, name, how to earn it, test on the user's stats)
 BADGES = [
@@ -65,7 +71,17 @@ def init_db():
             kg_avoided REAL NOT NULL,
             day TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS friends (
+            user_id INTEGER NOT NULL REFERENCES users(id),
+            friend_id INTEGER NOT NULL REFERENCES users(id),
+            PRIMARY KEY (user_id, friend_id)
+        );
     """)
+    # Older databases were made before the profile columns existed: add any that are missing.
+    have = {row[1] for row in conn.execute("PRAGMA table_info(users)")}
+    for col in PROFILE_COLUMNS:
+        if col not in have:
+            conn.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT NOT NULL DEFAULT ''")
     if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0:
         conn.execute("INSERT INTO users (name, zone) VALUES (?, ?)", ("You", ZONES[2]))
     conn.commit()
@@ -112,7 +128,7 @@ def car_free_streak(days_with_green_action):
 
 def user_stats(user_id):
     conn = db()
-    user = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    user = conn.execute(f"SELECT {PUBLIC_USER} FROM users WHERE id = ?", (user_id,)).fetchone()
     if user is None:
         return None
     total = conn.execute(
@@ -177,7 +193,7 @@ def meta():
 
 @app.get("/api/users")
 def users():
-    return jsonify([dict(r) for r in db().execute("SELECT * FROM users ORDER BY id")])
+    return jsonify([dict(r) for r in db().execute(f"SELECT {PUBLIC_USER} FROM users ORDER BY id")])
 
 
 @app.post("/api/users")
@@ -189,6 +205,84 @@ def add_user():
     cur = db().execute("INSERT INTO users (name, zone) VALUES (?, ?)", (name[:40], data["zone"]))
     db().commit()
     return jsonify(id=cur.lastrowid, name=name[:40], zone=data["zone"]), 201
+
+
+@app.get("/api/profile/<int:user_id>")
+def get_profile(user_id):
+    """Your own profile, including the private email and phone."""
+    user = db().execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    return (jsonify(dict(user)), 200) if user else (jsonify(error="Unknown user"), 404)
+
+
+@app.put("/api/profile/<int:user_id>")
+def update_profile(user_id):
+    """Change name, zone, status, email, phone or picture. Only the fields sent change."""
+    data = request.get_json(force=True)
+    limits = {"name": 40, "status": 120, "email": 120, "phone": 30, "avatar": MAX_AVATAR_CHARS}
+    changes = {}
+    for field, limit in limits.items():
+        if field in data:
+            value = str(data[field]).strip()
+            if len(value) > limit:
+                return jsonify(error=f"{field} is too long"), 400
+            changes[field] = value
+    if "name" in changes and not changes["name"]:
+        return jsonify(error="Name cannot be empty"), 400
+    if changes.get("email") and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", changes["email"]):
+        return jsonify(error="That email does not look right"), 400
+    if changes.get("avatar") and not changes["avatar"].startswith("data:image/"):
+        return jsonify(error="Picture must be an image"), 400
+    if "zone" in data:
+        if data["zone"] not in ZONES:
+            return jsonify(error="Unknown zone"), 400
+        changes["zone"] = data["zone"]
+    if db().execute("SELECT 1 FROM users WHERE id = ?", (user_id,)).fetchone() is None:
+        return jsonify(error="Unknown user"), 404
+    if changes:
+        sets = ", ".join(f"{field} = ?" for field in changes)  # field names come from the lists above
+        db().execute(f"UPDATE users SET {sets} WHERE id = ?", (*changes.values(), user_id))
+        db().commit()
+    return get_profile(user_id)
+
+
+@app.get("/api/friends/<int:user_id>")
+def list_friends(user_id):
+    """Your friends with their streak, level and kg avoided."""
+    ids = [r[0] for r in db().execute("SELECT friend_id FROM friends WHERE user_id = ?", (user_id,))]
+    friends = []
+    for fid in ids:
+        s = user_stats(fid)
+        friends.append({**s["user"], "streak": s["streak"], "level": s["level"], "kg_avoided": s["kg_avoided"]})
+    return jsonify(friends)
+
+
+@app.post("/api/friends/<int:user_id>")
+def add_friend(user_id):
+    friend_id = request.get_json(force=True).get("friend_id")
+    if friend_id == user_id:
+        return jsonify(error="You cannot add yourself"), 400
+    found = db().execute("SELECT COUNT(*) FROM users WHERE id IN (?, ?)", (user_id, friend_id)).fetchone()[0]
+    if found != 2:
+        return jsonify(error="Unknown user"), 404
+    db().execute("INSERT OR IGNORE INTO friends (user_id, friend_id) VALUES (?, ?)", (user_id, friend_id))
+    db().commit()
+    return list_friends(user_id)
+
+
+@app.delete("/api/friends/<int:user_id>/<int:friend_id>")
+def remove_friend(user_id, friend_id):
+    db().execute("DELETE FROM friends WHERE user_id = ? AND friend_id = ?", (user_id, friend_id))
+    db().commit()
+    return list_friends(user_id)
+
+
+@app.get("/api/actions/<int:user_id>")
+def recent_actions(user_id):
+    """Your latest logged actions, newest first (5 unless ?limit= says otherwise)."""
+    limit = min(50, request.args.get("limit", 5, type=int))
+    rows = db().execute("""SELECT action, km, kg_avoided, day FROM actions
+                           WHERE user_id = ? ORDER BY day DESC, id DESC LIMIT ?""", (user_id, limit))
+    return jsonify([dict(r) for r in rows])
 
 
 @app.post("/api/log")

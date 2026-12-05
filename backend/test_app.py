@@ -113,3 +113,43 @@ def test_excel_export(tmp_path):
     wb = load_workbook(BytesIO(r.data))
     assert wb["Logs"].max_row == 2 and wb["Logs"]["D2"].value == "bus"
     assert wb["Factors"]["A2"].value == "gasoline_kg_co2_per_l" and wb["Factors"]["B2"].value == 2.29
+
+
+def test_profile_keeps_email_and_phone_private(tmp_path):
+    c = make_client(tmp_path)
+    r = c.put("/api/profile/1", json={"status": "Biking to school", "email": "me@example.com", "phone": "905-555-0100"})
+    assert r.status_code == 200 and r.get_json()["email"] == "me@example.com"
+    public = c.get("/api/users").get_json()[0]
+    assert public["status"] == "Biking to school"
+    assert "email" not in public and "phone" not in public
+    assert "email" not in c.get("/api/stats/1").get_json()["user"]
+    assert c.put("/api/profile/1", json={"email": "nope"}).status_code == 400
+    assert c.put("/api/profile/1", json={"name": ""}).status_code == 400
+    assert c.put("/api/profile/1", json={"avatar": "javascript:alert(1)"}).status_code == 400
+    assert c.put("/api/profile/1", json={"zone": "Mars"}).status_code == 400
+
+
+def test_friends_and_recent_actions(tmp_path):
+    c = make_client(tmp_path)
+    friend = c.post("/api/users", json={"name": "Sam", "zone": "Zone 1 - Bronte"}).get_json()
+    c.post("/api/log", json={"user_id": friend["id"], "action": "bike", "km": 5})
+    friends = c.post("/api/friends/1", json={"friend_id": friend["id"]}).get_json()
+    assert friends[0]["name"] == "Sam" and friends[0]["streak"] == 1
+    assert c.post("/api/friends/1", json={"friend_id": 1}).status_code == 400
+    assert c.delete(f"/api/friends/1/{friend['id']}").get_json() == []
+    c.post("/api/log", json={"action": "bus", "km": 6})
+    assert c.get("/api/actions/1").get_json()[0]["action"] == "bus"
+
+
+def test_old_database_gets_profile_columns(tmp_path):
+    import sqlite3
+    path = tmp_path / "old.db"
+    conn = sqlite3.connect(path)
+    conn.execute("CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT NOT NULL, zone TEXT NOT NULL)")
+    conn.execute("INSERT INTO users (name, zone) VALUES ('Old', 'Zone 1 - Bronte')")
+    conn.commit()
+    conn.close()
+    canopy.app.config["DB_FILE"] = path
+    with canopy.app.app_context():
+        canopy.init_db()
+    assert canopy.app.test_client().get("/api/profile/1").get_json()["status"] == ""
