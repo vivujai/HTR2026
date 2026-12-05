@@ -1,0 +1,9 @@
+key,value,unit,description,source,source_url,year
+gasoline_kg_co2_per_l,2.29,kg CO2 per litre,CO2 from burning one litre of gasoline,"NRCan, Auto$mart factsheet 6",https://natural-resources.canada.ca/energy-efficiency/transportation-alternative-fuels/fuel-consumption-guide/21383,2014
+car_l_per_100km,6.7,L per 100 km,Baseline car: 2026 Toyota Corolla sedan L combined rating (car emissions per km = this / 100 x gasoline factor),"Guide Auto Web specs (NRCan-tested combined rating)",https://www.guideautoweb.com/en/makes/toyota/corolla/2026/specifications/sedan-l,2026
+bus_kg_co2e_per_pkm,0.10,kg CO2e per passenger-km,Local bus (Oakville Transit) per passenger-km,team estimate: no sourced Canadian per-passenger-km figure found yet; replace when one is found,,2026
+go_train_fraction_of_car,0.10,fraction of car emissions,GO Train emissions as a share of driving the same distance,"Metrolinx, Transit for cleaner air: taking GO 'reduces your GHG emissions by 90%'",https://metrolinx.com/en/news/transit-for-cleaner-air,2026
+bike_walk_kg_co2e_per_km,0,kg CO2e per km,Bike or walk trip: no fuel burned (direct emissions only),"definition: no tailpipe, so direct emissions are zero",,2026
+refill_kg_co2e_avoided,0.0719,kg CO2e per refill,One refill instead of a new 500 mL PET bottle: material (0.0379) + bottle fabrication (0.034) low-end values,"NIH NEMS, PET water bottle environmental impact",https://nems.nih.gov/sustain/Pages/PETWaterBottleImpact.aspx,2023
+errand_km,3,km,Distance of one local errand done car-free instead of by car,team estimate,,2026
+zone_weekly_target_kg,20,kg CO2e per week,CO2e avoided in a zone in 7 days that gives a Green Index of 100,team estimate (game setting),,2026
