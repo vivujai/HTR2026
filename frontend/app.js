@@ -269,7 +269,6 @@ function showZoneCard() {
     <h3>${esc(z.zone)}${z.zone === myZone ? " (your zone)" : ""}</h3>
     <p>🌳 <b>${z.green_pct_by_year[greenYear]}% green</b> land in ${greenYear}, average NDVI ${z.ndvi.toFixed(2)} (${z.greenness_year})</p>
     <p class="trend">${years.map((y) => `${y}: ${z.green_pct_by_year[y]}%`).join(" · ")}</p>
-    <p><b>Green Index ${z.green_index}</b><br>${z.kg_week.toFixed(2)} kg CO2e avoided this week by CanopyQuest users</p>
     <p>🌡️ Up to about <b>${z.cooling_c.toFixed(1)} °C</b> cooler air from its green cover</p>
     <p>💧 Up to about <b>${bigNumber(z.stormwater_l)} litres</b> of rain caught per rainy season</p>
     <p class="hint">Greenness: Statistics Canada, Table 38-10-0149-01, for the ${esc(z.population_centre)} population centre
@@ -325,7 +324,7 @@ async function loadZones() {
       const mine = f.properties.name === myZone;
       return {
         fillColor: greenColour(byName[f.properties.name].green_pct_by_year[greenYear]),
-        fillOpacity: 0.7,
+        fillOpacity: 0.1, // 10%: faint colour, so the map shows through
         color: mine ? "#0b3d17" : "#ffffff",
         weight: mine ? 4 : 1.5,
       };
@@ -334,7 +333,7 @@ async function loadZones() {
       const z = byName[f.properties.name];
       layer.bindTooltip(
         `<b>${esc(z.zone)}</b>${z.zone === myZone ? " (your zone)" : ""}<br>` +
-        `${z.green_pct_by_year[greenYear]}% green land (${greenYear})<br>Green Index ${z.green_index}: ${z.kg_week.toFixed(2)} kg CO2e this week`,
+        `${z.green_pct_by_year[greenYear]}% green land (${greenYear})`,
         { sticky: true }
       );
       layer.on("click", () => {
