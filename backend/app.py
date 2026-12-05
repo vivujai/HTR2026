@@ -17,6 +17,15 @@ ZONES_FILE = ROOT / "data" / "zones.geojson"
 ZONES = [f["properties"]["name"] for f in json.loads(ZONES_FILE.read_text())["features"]]
 LEVEL_KG = 5  # game setting: one level per 5 kg CO2e avoided
 
+# Badges: (id, name, how to earn it, test on the user's stats)
+BADGES = [
+    ("first_step", "First Step", "Log your first green action", lambda s: s["green_actions"] >= 1),
+    ("streak_3", "On a Roll", "3-day car-free streak", lambda s: s["streak"] >= 3),
+    ("streak_5", "Car-Free Week", "5-day car-free streak", lambda s: s["streak"] >= 5),
+    ("transit_5", "Transit Regular", "5 bus or GO Train trips", lambda s: s["transit_trips"] >= 5),
+    ("kg_10", "10 kg Club", "Avoid 10 kg CO2e", lambda s: s["kg_avoided"] >= 10),
+]
+
 app = Flask(__name__, static_folder=str(ROOT / "frontend"), static_url_path="")
 
 
@@ -93,16 +102,24 @@ def user_stats(user_id):
     for i in range(6, -1, -1):
         d = (date.today() - timedelta(days=i)).isoformat()
         week.append({"day": d, "kg": round(per_day.get(d, 0), 3)})
+    counts = conn.execute("""
+        SELECT SUM(action != 'car'), SUM(action IN ('bus', 'go_train'))
+        FROM actions WHERE user_id = ?""", (user_id,)).fetchone()
     kg = round(total[0], 3)
-    return {
+    stats = {
         "user": dict(user),
         "kg_avoided": kg,
         "actions": total[1],
+        "green_actions": counts[0] or 0,
+        "transit_trips": counts[1] or 0,
         "streak": car_free_streak(green_days),
         "level": 1 + int(kg // LEVEL_KG),
         "next_level_kg": (1 + int(kg // LEVEL_KG)) * LEVEL_KG,
         "week": week,
     }
+    stats["badges"] = [{"id": b, "name": n, "how": h, "unlocked": test(stats)}
+                       for b, n, h, test in BADGES]
+    return stats
 
 
 def zone_stats():

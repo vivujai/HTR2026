@@ -34,6 +34,7 @@ async function loadUsers() {
   select.value = userId;
   select.onchange = () => {
     userId = Number(select.value);
+    shownBadges = null;
     localStorage.setItem("userId", userId);
     refresh();
   };
@@ -79,6 +80,28 @@ async function logAction(action) {
 
 // ----- dashboard -----
 
+let shownBadges = null; // badge ids already unlocked, so we only celebrate new ones
+
+function showToast(text) {
+  const toast = document.getElementById("toast");
+  toast.textContent = text;
+  toast.classList.add("show");
+  setTimeout(() => toast.classList.remove("show"), 3500);
+}
+
+function showBadges(badges) {
+  document.getElementById("badges").innerHTML = badges
+    .map((b) => `<span class="badge ${b.unlocked ? "unlocked" : ""}" title="${b.how}">
+        ${b.unlocked ? "🏅" : "🔒"} ${b.name}</span>`)
+    .join("");
+  const unlocked = badges.filter((b) => b.unlocked);
+  if (shownBadges) {
+    const fresh = unlocked.filter((b) => !shownBadges.has(b.id));
+    if (fresh.length) showToast(`Badge unlocked: ${fresh.map((b) => b.name).join(", ")}!`);
+  }
+  shownBadges = new Set(unlocked.map((b) => b.id));
+}
+
 async function loadDashboard() {
   const s = await api(`/api/stats/${userId}`);
   document.getElementById("stat-kg").textContent = s.kg_avoided.toFixed(2);
@@ -90,6 +113,8 @@ async function loadDashboard() {
   document.getElementById("level-fill").style.width = `${progress}%`;
   document.getElementById("level-text").textContent =
     `${(s.next_level_kg - s.kg_avoided).toFixed(2)} kg to level ${s.level + 1}`;
+
+  showBadges(s.badges);
 
   const max = Math.max(...s.week.map((d) => d.kg), 0.1);
   document.getElementById("week-chart").innerHTML = s.week

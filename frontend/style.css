@@ -71,3 +71,14 @@ button:hover { background: #e4efe2; }
 #map { height: 420px; border-radius: 8px; }
 .legend { background: white; padding: 6px 10px; border-radius: 6px; line-height: 1.5; font-size: 0.8rem; }
 .legend i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: middle; }
+
+/* badges */
+.badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.badge { padding: 4px 10px; border-radius: 999px; background: #eef0ee; color: #7a837b; font-size: 0.85rem; }
+.badge.unlocked { background: #fff3c4; color: #6b5200; font-weight: 600; }
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 80px);
+  background: #2f6b3b; color: white; padding: 12px 20px; border-radius: 10px;
+  font-weight: 600; opacity: 0; transition: all 0.3s; z-index: 1000;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
